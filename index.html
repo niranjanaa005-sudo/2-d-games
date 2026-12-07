@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Three-Lane Plasma Bridge Network</title>
+  <title>Dynamic Voltage Surge System</title>
   <style>
     body {
       font-family: 'Arial', sans-serif;
@@ -12,6 +12,7 @@
       text-align: center;
       margin: 0;
       padding: 0;
+      overflow: hidden;
     }
     h1 {
       background-color: #6200ea;
@@ -19,148 +20,146 @@
       padding: 20px;
       margin: 0;
     }
-    .lane {
-      margin: 20px auto;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 15px;
+    .game-area {
+      position: relative;
+      width: 100%;
+      height: 80vh;
+      background-color: #121212;
+      overflow: hidden;
     }
-    .energy-block, .relay-socket, .bridge {
-      display: inline-block;
+    .hazard-zone {
+      position: absolute;
       width: 100px;
       height: 100px;
-      margin: 10px;
-      text-align: center;
-      line-height: 100px;
-      font-size: 1.2em;
-      font-weight: bold;
-      color: white;
-      border-radius: 15px;
-      cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .energy-block:hover, .relay-socket:hover, .bridge:hover {
-      transform: scale(1.1);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-    }
-    .positive { background-color: #ff5252; }
-    .negative { background-color: #448aff; }
-    .relay-socket { background-color: #9e9e9e; color: #fff; }
-    .bridge {
-      background-color: #333;
-      border: 2px solid #555;
-      position: relative;
-    }
-    .bridge.active {
-      background: linear-gradient(90deg, #ff5252, #448aff);
-      animation: glow 1.5s infinite alternate;
-    }
-    @keyframes glow {
-      from { box-shadow: 0 0 10px #ff5252; }
-      to { box-shadow: 0 0 20px #448aff; }
-    }
-    .progress-bar {
-      margin: 20px auto;
-      width: 80%;
-      height: 20px;
-      background-color: #333;
+      background-color: #ff5252;
+      border: 2px solid #ff1744;
       border-radius: 10px;
-      overflow: hidden;
-      position: relative;
+      animation: warning 1s infinite alternate;
     }
-    .progress-bar-inner {
-      height: 100%;
-      background-color: #6200ea;
-      width: 0%;
-      transition: width 0.5s;
+    .hazard-zone.active {
+      background-color: #ffeb3b;
+      border-color: #ffc107;
+      animation: surge 0.5s infinite alternate;
     }
-    .network-status {
-      margin: 20px;
-      font-size: 1.2em;
+    @keyframes warning {
+      from { box-shadow: 0 0 10px #ff5252; }
+      to { box-shadow: 0 0 20px #ff1744; }
+    }
+    @keyframes surge {
+      from { box-shadow: 0 0 20px #ffeb3b; }
+      to { box-shadow: 0 0 40px #ffc107; }
+    }
+    .player {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      background-color: #448aff;
+      border: 2px solid #2979ff;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .disabled {
+      opacity: 0.5;
+      pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <h1>Three-Lane Plasma Bridge Network</h1>
-  <div class="lane" id="lane1">
-    <div class="energy-block positive" data-id="P1">+1</div>
-    <div class="relay-socket" data-id="R1">R1</div>
-    <div class="bridge" data-id="B1">Bridge 1</div>
+  <h1>Dynamic Voltage Surge System</h1>
+  <div class="game-area" id="gameArea">
+    <div class="player" id="player"></div>
   </div>
-  <div class="lane" id="lane2">
-    <div class="energy-block negative" data-id="N1">-1</div>
-    <div class="relay-socket" data-id="R2">R2</div>
-    <div class="bridge" data-id="B2">Bridge 2</div>
-  </div>
-  <div class="lane" id="lane3">
-    <div class="energy-block positive" data-id="P2">+2</div>
-    <div class="relay-socket" data-id="R3">R3</div>
-    <div class="bridge" data-id="B3">Bridge 3</div>
-  </div>
-  <div class="progress-bar">
-    <div class="progress-bar-inner" id="progressBar"></div>
-  </div>
-  <div class="network-status" id="networkStatus">Network Status: Incomplete</div>
   <script>
-    const connections = [];
-    const completedPairs = [];
-    const bridges = document.querySelectorAll('.bridge');
-    let progress = 0;
+    const gameArea = document.getElementById('gameArea');
+    const player = document.getElementById('player');
+    const hazardZones = [];
+    const hazardCount = 5; // Number of hazard zones
+    let playerDisabled = false;
 
-    document.querySelectorAll('.energy-block, .relay-socket').forEach(element => {
-      element.addEventListener('click', () => {
-        const id = element.getAttribute('data-id');
-        const polarity = element.classList.contains('positive') ? 'positive' :
-                         element.classList.contains('negative') ? 'negative' : 'relay';
+    // Create hazard zones dynamically
+    for (let i = 0; i < hazardCount; i++) {
+      const hazard = document.createElement('div');
+      hazard.classList.add('hazard-zone');
+      hazard.style.top = `${Math.random() * 70}vh`;
+      hazard.style.left = `${Math.random() * 90}vw`;
+      gameArea.appendChild(hazard);
+      hazardZones.push(hazard);
+    }
 
-        // Add or complete a connection
-        if (connections.length === 0 || connections[connections.length - 1].polarity === polarity || polarity === 'relay') {
-          connections.push({ id, polarity });
-        } else {
-          const lastConnection = connections.pop();
-          if (!completedPairs.some(pair => pair.includes(lastConnection.id) && pair.includes(id))) {
-            completedPairs.push([lastConnection.id, id]);
-            activateBridge(id);
-            updateCompletedPairs();
-          } else {
-            alert('Duplicate connection is not allowed!');
+    // Function to activate surges in a pattern
+    function activateSurges() {
+      hazardZones.forEach((hazard, index) => {
+        setTimeout(() => {
+          hazard.classList.add('active');
+          setTimeout(() => {
+            hazard.classList.remove('active');
+          }, 2000); // Active phase duration
+        }, index * 1000); // Staggered activation
+      });
+    }
+
+    // Detect collisions between player and active hazards
+    function detectCollisions() {
+      if (playerDisabled) return;
+
+      const playerRect = player.getBoundingClientRect();
+      hazardZones.forEach(hazard => {
+        if (hazard.classList.contains('active')) {
+          const hazardRect = hazard.getBoundingClientRect();
+          if (
+            playerRect.left < hazardRect.right &&
+            playerRect.right > hazardRect.left &&
+            playerRect.top < hazardRect.bottom &&
+            playerRect.bottom > hazardRect.top
+          ) {
+            handleCollision();
           }
         }
-        updateNetworkDiagram();
       });
+    }
+
+    // Handle collision: disable player temporarily
+    function handleCollision() {
+      playerDisabled = true;
+      player.classList.add('disabled');
+      setTimeout(() => {
+        playerDisabled = false;
+        player.classList.remove('disabled');
+      }, 3000); // Disable duration
+    }
+
+    // Move player with arrow keys
+    document.addEventListener('keydown', (e) => {
+      if (playerDisabled) return;
+
+      const step = 10;
+      const playerStyle = window.getComputedStyle(player);
+      const top = parseInt(playerStyle.top);
+      const left = parseInt(playerStyle.left);
+
+      switch (e.key) {
+        case 'ArrowUp':
+          player.style.top = `${Math.max(top - step, 0)}px`;
+          break;
+        case 'ArrowDown':
+          player.style.top = `${Math.min(top + step, gameArea.offsetHeight - player.offsetHeight)}px`;
+          break;
+        case 'ArrowLeft':
+          player.style.left = `${Math.max(left - step, 0)}px`;
+          break;
+        case 'ArrowRight':
+          player.style.left = `${Math.min(left + step, gameArea.offsetWidth - player.offsetWidth)}px`;
+          break;
+      }
     });
 
-    function activateBridge(id) {
-      const bridge = Array.from(bridges).find(b => b.getAttribute('data-id') === `B${id.slice(-1)}`);
-      if (bridge) {
-        bridge.classList.add('active');
-        progress += 33; // Increment progress for each bridge activation
-        updateProgress();
-      }
-    }
-
-    function updateNetworkDiagram() {
-      const connectionsList = document.getElementById('connections');
-      connectionsList.innerHTML = connections.map(conn => `<li><span class="highlight">${conn.id}</span> (${conn.polarity})</li>`).join('');
-    }
-
-    function updateCompletedPairs() {
-      const pairsList = document.getElementById('pairs');
-      pairsList.innerHTML = completedPairs.map(pair => `<li><span class="highlight">${pair[0]}</span> ↔ <span class="highlight">${pair[1]}</span></li>`).join('');
-    }
-
-    function updateProgress() {
-      const progressBar = document.getElementById('progressBar');
-      progressBar.style.width = `${progress}%`;
-      const networkStatus = document.getElementById('networkStatus');
-      if (progress === 100) {
-        networkStatus.textContent = 'Network Status: Complete!';
-        networkStatus.style.color = '#4caf50';
-      } else {
-        networkStatus.textContent = `Network Status: ${progress}% Complete`;
-      }
-    }
+    // Game loop
+    setInterval(() => {
+      activateSurges();
+      detectCollisions();
+    }, 3000); // Surge pattern interval
   </script>
 </body>
 </html>
