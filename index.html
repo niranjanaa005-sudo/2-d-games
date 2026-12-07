@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stable Plasma Bridge Construction</title>
+  <title>Voltage Surge Hazard System</title>
   <style>
     body {
       margin: 0;
@@ -21,7 +21,7 @@
       background: transparent;
     }
 
-    #instructions {
+    #hud {
       position: absolute;
       top: 20px;
       left: 50%;
@@ -30,173 +30,185 @@
       font-size: 1.2rem;
       text-align: center;
     }
+
+    #warning {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: red;
+      font-size: 1.5rem;
+      text-align: center;
+      display: none;
+    }
   </style>
 </head>
 <body>
-  <div id="instructions">
-    <p>Drag and drop the blocks to connect opposite polarities (+ and -).</p>
-    <p>Activate the plasma bridge to cross!</p>
-  </div>
-  <canvas id="plasmaCanvas"></canvas>
+  <div id="hud">Voltage Surge Hazard System Active</div>
+  <div id="warning">WARNING: Voltage Surge Incoming!</div>
+  <canvas id="voltageCanvas"></canvas>
   <script>
     // Canvas setup
-    const canvas = document.getElementById('plasmaCanvas');
+    const canvas = document.getElementById('voltageCanvas');
     const ctx = canvas.getContext('2d');
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    // Block properties
-    const blocks = [
-      { id: 1, x: 100, y: 200, width: 50, height: 50, polarity: '+', color: 'cyan', connected: false },
-      { id: 2, x: 300, y: 200, width: 50, height: 50, polarity: '-', color: 'magenta', connected: false },
+    // Player properties
+    const player = {
+      x: 100,
+      y: canvas.height - 150,
+      width: 50,
+      height: 50,
+      color: 'cyan',
+      speed: 5,
+      dx: 0,
+      dy: 0,
+    };
+
+    // Hazard properties
+    const hazards = [
+      { x: 300, y: canvas.height - 200, width: 200, height: 20, active: false },
+      { x: 600, y: canvas.height - 300, width: 200, height: 20, active: false },
     ];
 
-    const connectionPoints = [
-      { x: 200, y: 400, width: 50, height: 50, polarity: '-', occupied: false },
-      { x: 400, y: 400, width: 50, height: 50, polarity: '+', occupied: false },
+    const safeZones = [
+      { x: 100, y: canvas.height - 100, width: 100, height: 50 },
+      { x: 800, y: canvas.height - 100, width: 100, height: 50 },
     ];
 
-    const bridges = []; // Store active bridges
-    let selectedBlock = null;
+    let surgeActive = false;
+    let surgeTimer = 0;
+    const surgeDuration = 2000; // 2 seconds
+    const surgeCooldown = 4000; // 4 seconds
 
-    // Draw blocks
-    function drawBlocks() {
-      blocks.forEach((block) => {
-        ctx.fillStyle = block.color;
-        ctx.fillRect(block.x, block.y, block.width, block.height);
-        ctx.fillStyle = 'white';
-        ctx.font = '20px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText(block.polarity, block.x + block.width / 2, block.y + block.height / 1.5);
-      });
+    // Draw player
+    function drawPlayer() {
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
     }
 
-    // Draw connection points
-    function drawConnectionPoints() {
-      connectionPoints.forEach((point) => {
-        ctx.strokeStyle = point.occupied ? 'gold' : 'white';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(point.x, point.y, point.width, point.height);
-        ctx.fillStyle = 'white';
-        ctx.font = '20px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText(point.polarity, point.x + point.width / 2, point.y + point.height / 1.5);
-      });
-    }
+    // Draw hazards
+    function drawHazards() {
+      hazards.forEach((hazard) => {
+        ctx.fillStyle = hazard.active ? 'red' : 'gray';
+        ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
 
-    // Draw bridges
-    function drawBridges() {
-      bridges.forEach((bridge) => {
-        ctx.beginPath();
-        const gradient = ctx.createLinearGradient(bridge.startX, bridge.startY, bridge.endX, bridge.endY);
-        gradient.addColorStop(0, 'cyan');
-        gradient.addColorStop(1, 'magenta');
-        ctx.strokeStyle = gradient;
-        ctx.lineWidth = 10;
-        ctx.moveTo(bridge.startX, bridge.startY);
-        ctx.lineTo(bridge.endX, bridge.endY);
-        ctx.stroke();
-        ctx.closePath();
-      });
-    }
-
-    // Check if a block is clicked
-    function getClickedBlock(x, y) {
-      return blocks.find(
-        (block) =>
-          x > block.x &&
-          x < block.x + block.width &&
-          y > block.y &&
-          y < block.y + block.height &&
-          !block.connected
-      );
-    }
-
-    // Check if a block is dropped on a connection point
-    function getConnectionPoint(x, y) {
-      return connectionPoints.find(
-        (point) =>
-          x > point.x &&
-          x < point.x + point.width &&
-          y > point.y &&
-          y < point.y + point.height &&
-          !point.occupied
-      );
-    }
-
-    // Handle mouse down
-    canvas.addEventListener('mousedown', (e) => {
-      const mouseX = e.clientX - canvas.offsetLeft;
-      const mouseY = e.clientY - canvas.offsetTop;
-      selectedBlock = getClickedBlock(mouseX, mouseY);
-    });
-
-    // Handle mouse move
-    canvas.addEventListener('mousemove', (e) => {
-      if (selectedBlock) {
-        const mouseX = e.clientX - canvas.offsetLeft;
-        const mouseY = e.clientY - canvas.offsetTop;
-        selectedBlock.x = mouseX - selectedBlock.width / 2;
-        selectedBlock.y = mouseY - selectedBlock.height / 2;
-      }
-    });
-
-    // Handle mouse up
-    canvas.addEventListener('mouseup', (e) => {
-      if (selectedBlock) {
-        const mouseX = e.clientX - canvas.offsetLeft;
-        const mouseY = e.clientY - canvas.offsetTop;
-        const connectionPoint = getConnectionPoint(mouseX, mouseY);
-
-        if (connectionPoint && connectionPoint.polarity !== selectedBlock.polarity) {
-          // Valid connection
-          selectedBlock.x = connectionPoint.x;
-          selectedBlock.y = connectionPoint.y;
-          selectedBlock.connected = true;
-          connectionPoint.occupied = true;
-
-          // Create a glowing bridge
-          bridges.push({
-            startX: connectionPoint.x + connectionPoint.width / 2,
-            startY: connectionPoint.y + connectionPoint.height / 2,
-            endX: selectedBlock.originalX + selectedBlock.width / 2,
-            endY: selectedBlock.originalY + selectedBlock.height / 2,
-          });
-        } else {
-          // Invalid connection, reset block position
-          selectedBlock.x = selectedBlock.originalX;
-          selectedBlock.y = selectedBlock.originalY;
+        if (hazard.active) {
+          // Draw glowing arcs
+          ctx.beginPath();
+          ctx.strokeStyle = 'yellow';
+          ctx.lineWidth = 3;
+          ctx.moveTo(hazard.x, hazard.y);
+          ctx.lineTo(hazard.x + hazard.width, hazard.y + hazard.height);
+          ctx.stroke();
+          ctx.closePath();
         }
+      });
+    }
 
-        selectedBlock = null;
+    // Draw safe zones
+    function drawSafeZones() {
+      safeZones.forEach((zone) => {
+        ctx.fillStyle = 'green';
+        ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+      });
+    }
+
+    // Handle player movement
+    function movePlayer() {
+      player.x += player.dx;
+      player.y += player.dy;
+
+      // Prevent player from moving outside the canvas
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+      if (player.y < 0) player.y = 0;
+      if (player.y + player.height > canvas.height) player.y = canvas.height - player.height;
+    }
+
+    // Check for collisions
+    function checkCollisions() {
+      hazards.forEach((hazard) => {
+        if (
+          hazard.active &&
+          player.x < hazard.x + hazard.width &&
+          player.x + player.width > hazard.x &&
+          player.y < hazard.y + hazard.height &&
+          player.y + player.height > hazard.y
+        ) {
+          // Player hit by surge
+          document.getElementById('hud').innerText = 'You were hit by a voltage surge!';
+          player.color = 'red';
+        }
+      });
+
+      // Check if player is in a safe zone
+      const inSafeZone = safeZones.some(
+        (zone) =>
+          player.x < zone.x + zone.width &&
+          player.x + player.width > zone.x &&
+          player.y < zone.y + zone.height &&
+          player.y + player.height > zone.y
+      );
+
+      if (inSafeZone) {
+        document.getElementById('hud').innerText = 'You are in a safe zone!';
+        player.color = 'lime';
+      } else if (!surgeActive) {
+        document.getElementById('hud').innerText = 'Voltage Surge Hazard System Active';
+        player.color = 'cyan';
       }
+    }
+
+    // Handle surge cycle
+    function handleSurgeCycle() {
+      surgeTimer += 16; // Approximate frame time
+
+      if (surgeActive && surgeTimer >= surgeDuration) {
+        // End surge
+        surgeActive = false;
+        surgeTimer = 0;
+        hazards.forEach((hazard) => (hazard.active = false));
+        document.getElementById('warning').style.display = 'none';
+      } else if (!surgeActive && surgeTimer >= surgeCooldown) {
+        // Start surge
+        surgeActive = true;
+        surgeTimer = 0;
+        hazards.forEach((hazard) => (hazard.active = true));
+        document.getElementById('warning').style.display = 'block';
+      }
+    }
+
+    // Handle keyboard input
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') player.dx = -player.speed;
+      if (e.key === 'ArrowRight') player.dx = player.speed;
+      if (e.key === 'ArrowUp') player.dy = -player.speed;
+      if (e.key === 'ArrowDown') player.dy = player.speed;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') player.dx = 0;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') player.dy = 0;
     });
 
     // Game loop
     function gameLoop() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw blocks, connection points, and bridges
-      drawConnectionPoints();
-      drawBlocks();
-      drawBridges();
+      // Draw elements
+      drawSafeZones();
+      drawHazards();
+      drawPlayer();
 
-      // Check if all bridges are active
-      if (bridges.length === blocks.length) {
-        ctx.fillStyle = 'gold';
-        ctx.font = '30px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText('Plasma Bridge Activated!', canvas.width / 2, canvas.height / 2);
-      }
+      // Update game state
+      movePlayer();
+      checkCollisions();
+      handleSurgeCycle();
 
       requestAnimationFrame(gameLoop);
     }
-
-    // Initialize block positions
-    blocks.forEach((block) => {
-      block.originalX = block.x;
-      block.originalY = block.y;
-    });
 
     // Start the game loop
     gameLoop();
