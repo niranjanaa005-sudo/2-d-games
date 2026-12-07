@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Final Countdown and Synchronization HUD</title>
+  <title>Final Conduit Activation</title>
   <style>
     body {
       font-family: 'Arial', sans-serif;
@@ -11,6 +11,7 @@
       color: #fff;
       margin: 0;
       padding: 0;
+      overflow: hidden;
     }
     h1 {
       background-color: #6200ea;
@@ -19,154 +20,120 @@
       margin: 0;
       text-align: center;
     }
-    .hud {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      background-color: #121212;
-      border-top: 2px solid #6200ea;
-    }
-    .hud-section {
-      margin: 10px 0;
-      width: 80%;
-      text-align: left;
-    }
-    .hud-section h2 {
-      font-size: 1.2em;
-      margin-bottom: 5px;
-    }
-    .progress-bar {
-      width: 100%;
-      height: 20px;
-      background-color: #333;
-      border-radius: 10px;
-      overflow: hidden;
+    .game-area {
       position: relative;
+      width: 100%;
+      height: 80vh;
+      background-color: #121212;
+      overflow: hidden;
     }
-    .progress-bar-inner {
+    .final-animation {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
       height: 100%;
-      background-color: #6200ea;
-      width: 0%;
-      transition: width 0.5s;
+      background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 70%);
+      animation: flash 1s ease-in-out infinite alternate;
     }
-    .countdown {
-      font-size: 2em;
-      color: #ff5252;
+    @keyframes flash {
+      from { opacity: 0.5; }
+      to { opacity: 1; }
+    }
+    .victory-screen {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.9);
+      color: #fff;
       text-align: center;
+      padding-top: 20vh;
+      z-index: 10;
     }
-    .warning {
-      color: #ffeb3b;
-      font-weight: bold;
+    .victory-screen h1 {
+      font-size: 3em;
+      margin-bottom: 20px;
+    }
+    .victory-screen button {
+      background-color: #6200ea;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1.2em;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 10px;
+      transition: background-color 0.3s;
+    }
+    .victory-screen button:hover {
+      background-color: #3700b3;
     }
   </style>
 </head>
 <body>
-  <h1>Final Countdown and Synchronization HUD</h1>
-  <div class="hud">
-    <div class="hud-section">
-      <h2>Countdown Timer</h2>
-      <div class="countdown" id="countdown">10:00</div>
-    </div>
-    <div class="hud-section">
-      <h2>Astrolabe Alignment</h2>
-      <div class="progress-bar">
-        <div class="progress-bar-inner" id="astrolabeProgress"></div>
-      </div>
-    </div>
-    <div class="hud-section">
-      <h2>Celestial Triangulation Progress</h2>
-      <div class="progress-bar">
-        <div class="progress-bar-inner" id="triangulationProgress"></div>
-      </div>
-    </div>
-    <div class="hud-section">
-      <h2>Polarity Pairing Progress</h2>
-      <div class="progress-bar">
-        <div class="progress-bar-inner" id="polarityProgress"></div>
-      </div>
-    </div>
-    <div class="hud-section">
-      <h2>Plasma Bridge Network Status</h2>
-      <div class="progress-bar">
-        <div class="progress-bar-inner" id="bridgeProgress"></div>
-      </div>
-    </div>
-    <div class="hud-section">
-      <h2>Voltage Hazard Warnings</h2>
-      <div class="warning" id="hazardWarnings">No active hazards</div>
-    </div>
-    <div class="hud-section">
-      <h2>Central Conduit Synchronization</h2>
-      <div class="progress-bar">
-        <div class="progress-bar-inner" id="synchronizationProgress"></div>
-      </div>
-    </div>
-    <div class="hud-section">
-      <h2>Final Objective</h2>
-      <p>Align all astrolabes, complete celestial triangulation, pair polarities, activate plasma bridges, and synchronize the central conduit before the countdown ends!</p>
-    </div>
+  <h1>Final Conduit Activation</h1>
+  <div class="game-area" id="gameArea">
+    <div class="final-animation" id="finalAnimation"></div>
+  </div>
+  <div class="victory-screen" id="victoryScreen">
+    <h1>Victory!</h1>
+    <p>You have successfully activated the central plasma conduit and completed the game!</p>
+    <button id="restartButton">Restart</button>
+    <button id="playAgainButton">Play Again</button>
   </div>
   <script>
-    // Countdown Timer
-    let countdownTime = 600; // 10 minutes in seconds
-    const countdownElement = document.getElementById('countdown');
+    // Objective Completion Flags
+    let astrolabesAligned = false;
+    let triangulationComplete = false;
+    let polarityPairsComplete = false;
+    let plasmaBridgesComplete = false;
+    let conduitSynchronized = false;
 
-    function updateCountdown() {
-      const minutes = Math.floor(countdownTime / 60);
-      const seconds = countdownTime % 60;
-      countdownElement.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-      if (countdownTime > 0) {
-        countdownTime--;
-      } else {
-        clearInterval(countdownInterval);
-        alert('Time is up! Game Over.');
+    // Simulate Objective Completion (for testing purposes)
+    setTimeout(() => { astrolabesAligned = true; checkFinalActivation(); }, 2000);
+    setTimeout(() => { triangulationComplete = true; checkFinalActivation(); }, 4000);
+    setTimeout(() => { polarityPairsComplete = true; checkFinalActivation(); }, 6000);
+    setTimeout(() => { plasmaBridgesComplete = true; checkFinalActivation(); }, 8000);
+    setTimeout(() => { conduitSynchronized = true; checkFinalActivation(); }, 10000);
+
+    // Check if all objectives are complete
+    function checkFinalActivation() {
+      if (astrolabesAligned && triangulationComplete && polarityPairsComplete && plasmaBridgesComplete && conduitSynchronized) {
+        triggerFinalActivation();
       }
     }
-    const countdownInterval = setInterval(updateCountdown, 1000);
 
-    // Progress Bars
-    const astrolabeProgress = document.getElementById('astrolabeProgress');
-    const triangulationProgress = document.getElementById('triangulationProgress');
-    const polarityProgress = document.getElementById('polarityProgress');
-    const bridgeProgress = document.getElementById('bridgeProgress');
-    const synchronizationProgress = document.getElementById('synchronizationProgress');
+    // Trigger Final Activation Animation
+    function triggerFinalActivation() {
+      const finalAnimation = document.getElementById('finalAnimation');
+      finalAnimation.style.display = 'block';
 
-    let astrolabeValue = 0;
-    let triangulationValue = 0;
-    let polarityValue = 0;
-    let bridgeValue = 0;
-    let synchronizationValue = 0;
-
-    function updateProgress() {
-      if (astrolabeValue < 100) astrolabeValue += 1;
-      if (triangulationValue < 100) triangulationValue += 0.5;
-      if (polarityValue < 100) polarityValue += 0.7;
-      if (bridgeValue < 100) bridgeValue += 0.3;
-      if (synchronizationValue < 100) synchronizationValue += 0.4;
-
-      astrolabeProgress.style.width = `${astrolabeValue}%`;
-      triangulationProgress.style.width = `${triangulationValue}%`;
-      polarityProgress.style.width = `${polarityValue}%`;
-      bridgeProgress.style.width = `${bridgeValue}%`;
-      synchronizationProgress.style.width = `${synchronizationValue}%`;
-
-      if (astrolabeValue === 100 && triangulationValue === 100 && polarityValue === 100 && bridgeValue === 100 && synchronizationValue === 100) {
-        alert('All objectives completed! You win!');
-        clearInterval(progressInterval);
-      }
+      // Play animation for 3 seconds, then show victory screen
+      setTimeout(() => {
+        finalAnimation.style.display = 'none';
+        showVictoryScreen();
+      }, 3000);
     }
-    const progressInterval = setInterval(updateProgress, 100);
 
-    // Voltage Hazard Warnings
-    const hazardWarnings = document.getElementById('hazardWarnings');
-    function updateHazardWarnings() {
-      const hazards = ['No active hazards', 'Voltage surge in Zone 1!', 'Voltage surge in Zone 2!', 'Voltage surge in Zone 3!'];
-      const randomHazard = hazards[Math.floor(Math.random() * hazards.length)];
-      hazardWarnings.textContent = randomHazard;
-      hazardWarnings.style.color = randomHazard === 'No active hazards' ? '#4caf50' : '#ffeb3b';
+    // Show Victory Screen
+    function showVictoryScreen() {
+      const victoryScreen = document.getElementById('victoryScreen');
+      victoryScreen.style.display = 'block';
     }
-    setInterval(updateHazardWarnings, 3000);
+
+    // Restart and Play Again Buttons
+    document.getElementById('restartButton').addEventListener('click', () => {
+      location.reload(); // Reload the page to restart
+    });
+
+    document.getElementById('playAgainButton').addEventListener('click', () => {
+      alert('Starting a new game!'); // Placeholder for starting a new game
+      location.reload(); // Reload the page for now
+    });
   </script>
 </body>
 </html>
