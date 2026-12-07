@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Level 2 - Plasma Bridges</title>
+  <title>Level 2 - Voltage Surge Challenge</title>
   <style>
     body {
       margin: 0;
@@ -20,10 +20,10 @@
       overflow: hidden;
     }
 
-    .bridge {
+    .hazard-zone {
       position: absolute;
-      width: 10%;
-      height: 5%;
+      width: 15%;
+      height: 10%;
       background: #222;
       border: 2px solid #555;
       border-radius: 5px;
@@ -32,22 +32,17 @@
       justify-content: center;
       color: white;
       font-size: 14px;
-      transition: background 0.5s ease, border-color 0.5s ease;
+      transition: background 0.3s ease, border-color 0.3s ease;
     }
 
-    .bridge.active {
-      background: #0f0;
-      border-color: #0a0;
-      animation: glow 1s infinite alternate;
+    .hazard-zone.warning {
+      background: #ff0;
+      border-color: #aa0;
     }
 
-    @keyframes glow {
-      from {
-        box-shadow: 0 0 10px #0f0;
-      }
-      to {
-        box-shadow: 0 0 20px #0f0;
-      }
+    .hazard-zone.active {
+      background: #f00;
+      border-color: #a00;
     }
 
     #player {
@@ -61,105 +56,80 @@
       transition: top 0.3s ease, left 0.3s ease;
     }
 
-    #final-relay {
+    #hud-warning {
       position: absolute;
-      top: 50%;
+      top: 10px;
       left: 50%;
-      width: 10%;
-      height: 10%;
-      background: #444;
-      border: 2px solid #666;
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      transform: translateX(-50%);
+      background: rgba(255, 0, 0, 0.8);
       color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
       font-size: 16px;
-    }
-
-    #final-relay.active {
-      background: #0f0;
-      border-color: #0a0;
-      color: black;
+      display: none;
     }
   </style>
 </head>
 <body>
   <div id="game-container">
-    <!-- Bridges -->
-    <div id="bridge-1" class="bridge" style="top: 30%; left: 20%;">Bridge 1</div>
-    <div id="bridge-2" class="bridge" style="top: 50%; left: 40%;">Bridge 2</div>
-    <div id="bridge-3" class="bridge" style="top: 70%; left: 60%;">Bridge 3</div>
+    <!-- Hazard Zones -->
+    <div id="hazard-1" class="hazard-zone" style="top: 30%; left: 20%;">Hazard 1</div>
+    <div id="hazard-2" class="hazard-zone" style="top: 50%; left: 40%;">Hazard 2</div>
+    <div id="hazard-3" class="hazard-zone" style="top: 70%; left: 60%;">Hazard 3</div>
 
     <!-- Player -->
     <div id="player"></div>
 
-    <!-- Final Relay -->
-    <div id="final-relay">Relay Inactive</div>
+    <!-- HUD Warning -->
+    <div id="hud-warning">WARNING: Electrical Surge Active!</div>
   </div>
 
   <script>
-    // Bridge System
-    class PlasmaBridge {
-      constructor(id, element) {
+    // Hazard Zone System
+    class HazardZone {
+      constructor(id, element, cycleDuration) {
         this.id = id;
         this.element = element;
-        this.active = false;
+        this.cycleDuration = cycleDuration; // Total cycle duration in milliseconds
+        this.warningDuration = cycleDuration * 0.3; // 30% of the cycle is warning
+        this.activeDuration = cycleDuration * 0.4; // 40% of the cycle is active
+        this.inactiveDuration = cycleDuration * 0.3; // 30% of the cycle is inactive
+        this.state = 'inactive'; // 'inactive', 'warning', 'active'
+        this.startCycle();
       }
 
-      activate() {
-        this.active = true;
-        this.element.classList.add('active');
+      startCycle() {
+        this.updateState('inactive');
+        setInterval(() => {
+          if (this.state === 'inactive') {
+            this.updateState('warning');
+            setTimeout(() => this.updateState('active'), this.warningDuration);
+          } else if (this.state === 'active') {
+            this.updateState('inactive');
+          }
+        }, this.cycleDuration);
       }
 
-      deactivate() {
-        this.active = false;
-        this.element.classList.remove('active');
+      updateState(newState) {
+        this.state = newState;
+        this.updateVisuals();
+      }
+
+      updateVisuals() {
+        this.element.classList.remove('inactive', 'warning', 'active');
+        this.element.classList.add(this.state);
       }
     }
 
-    const bridges = [
-      new PlasmaBridge('bridge-1', document.getElementById('bridge-1')),
-      new PlasmaBridge('bridge-2', document.getElementById('bridge-2')),
-      new PlasmaBridge('bridge-3', document.getElementById('bridge-3')),
+    const hazards = [
+      new HazardZone('hazard-1', document.getElementById('hazard-1'), 3000),
+      new HazardZone('hazard-2', document.getElementById('hazard-2'), 4000),
+      new HazardZone('hazard-3', document.getElementById('hazard-3'), 5000),
     ];
 
     const player = document.getElementById('player');
-    const finalRelay = document.getElementById('final-relay');
+    const hudWarning = document.getElementById('hud-warning');
     let playerPosition = { top: 20, left: 10 }; // Initial position in percentages
-    let activeBridges = 0;
-
-    // Activate a bridge when polarity conditions are met
-    function activateBridge(bridgeId) {
-      const bridge = bridges.find(b => b.id === bridgeId);
-      if (bridge && !bridge.active) {
-        bridge.activate();
-        activeBridges++;
-        checkFinalRelayActivation();
-      }
-    }
-
-    // Deactivate a bridge
-    function deactivateBridge(bridgeId) {
-      const bridge = bridges.find(b => b.id === bridgeId);
-      if (bridge && bridge.active) {
-        bridge.deactivate();
-        activeBridges--;
-        checkFinalRelayActivation();
-      }
-    }
-
-    // Check if all bridges are active to unlock the final relay
-    function checkFinalRelayActivation() {
-      if (activeBridges === bridges.length) {
-        finalRelay.textContent = 'Relay Active!';
-        finalRelay.classList.add('active');
-      } else {
-        finalRelay.textContent = 'Relay Inactive';
-        finalRelay.classList.remove('active');
-      }
-    }
 
     // Player Movement
     function movePlayer(direction) {
@@ -183,34 +153,34 @@
     function updatePlayerPosition() {
       player.style.top = `${playerPosition.top}%`;
       player.style.left = `${playerPosition.left}%`;
-      checkBridgeCollision();
+      checkHazardCollision();
     }
 
-    // Check if the player is colliding with an active bridge
-    function checkBridgeCollision() {
+    // Check if the player is colliding with an active hazard
+    function checkHazardCollision() {
       const playerRect = player.getBoundingClientRect();
-      let onActiveBridge = false;
+      let inActiveHazard = false;
 
-      bridges.forEach(bridge => {
-        const bridgeRect = bridge.element.getBoundingClientRect();
+      hazards.forEach(hazard => {
+        const hazardRect = hazard.element.getBoundingClientRect();
         if (
-          playerRect.left < bridgeRect.right &&
-          playerRect.right > bridgeRect.left &&
-          playerRect.top < bridgeRect.bottom &&
-          playerRect.bottom > bridgeRect.top
+          playerRect.left < hazardRect.right &&
+          playerRect.right > hazardRect.left &&
+          playerRect.top < hazardRect.bottom &&
+          playerRect.bottom > hazardRect.top
         ) {
-          if (bridge.active) {
-            onActiveBridge = true;
-          } else {
-            alert('You fell! The bridge is inactive.');
-            resetPlayer();
+          if (hazard.state === 'active') {
+            inActiveHazard = true;
           }
         }
       });
 
-      if (!onActiveBridge && playerPosition.top > 50) {
-        alert('Unsafe landing! Retry the level.');
+      if (inActiveHazard) {
+        hudWarning.style.display = 'block';
+        alert('You were electrocuted! Retry the level.');
         resetPlayer();
+      } else {
+        hudWarning.style.display = 'none';
       }
     }
 
@@ -240,11 +210,6 @@
 
     // Initialize player position
     updatePlayerPosition();
-
-    // Simulate bridge activation (for testing)
-    setTimeout(() => activateBridge('bridge-1'), 1000);
-    setTimeout(() => activateBridge('bridge-2'), 2000);
-    setTimeout(() => activateBridge('bridge-3'), 3000);
   </script>
 </body>
 </html>
