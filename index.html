@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Astrolabe Triangulation Puzzle</title>
+  <title>Polarity Block Puzzle</title>
   <style>
     body {
       margin: 0;
@@ -34,165 +34,147 @@
 </head>
 <body>
   <div id="instructions">
-    <p>Use <strong>Arrow Keys</strong> or <strong>Mouse Clicks</strong> to rotate the rings.</p>
-    <p>Align all three star bearings to solve the puzzle!</p>
+    <p>Drag and drop the blocks to connect opposite polarities (+ and -).</p>
+    <p>Match all blocks to complete the energy bridge!</p>
   </div>
-  <canvas id="astrolabeCanvas"></canvas>
+  <canvas id="polarityCanvas"></canvas>
   <script>
     // Canvas setup
-    const canvas = document.getElementById('astrolabeCanvas');
+    const canvas = document.getElementById('polarityCanvas');
     const ctx = canvas.getContext('2d');
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    // Astrolabe properties
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
-    const rings = [
-      { radius: 150, angle: 0, speed: 2, targetAngle: 90, color: 'cyan' },
-      { radius: 100, angle: 0, speed: 3, targetAngle: 180, color: 'lime' },
-      { radius: 50, angle: 0, speed: 4, targetAngle: 270, color: 'magenta' },
+    // Block properties
+    const blocks = [
+      { id: 1, x: 100, y: 200, width: 50, height: 50, polarity: '+', color: 'cyan', connected: false },
+      { id: 2, x: 300, y: 200, width: 50, height: 50, polarity: '-', color: 'magenta', connected: false },
+      { id: 3, x: 500, y: 200, width: 50, height: 50, polarity: '+', color: 'cyan', connected: false },
+      { id: 4, x: 700, y: 200, width: 50, height: 50, polarity: '-', color: 'magenta', connected: false },
     ];
-    const core = { radius: 20, glowColor: 'yellow' };
-    const markers = 12; // Number of reference markers around the astrolabe
 
-    // Interaction state
-    let selectedRing = 0; // Index of the currently selected ring
-    let isAligned = [false, false, false]; // Alignment status for each ring
+    const connectionPoints = [
+      { x: 200, y: 400, width: 50, height: 50, polarity: '-', occupied: false },
+      { x: 400, y: 400, width: 50, height: 50, polarity: '+', occupied: false },
+      { x: 600, y: 400, width: 50, height: 50, polarity: '-', occupied: false },
+      { x: 800, y: 400, width: 50, height: 50, polarity: '+', occupied: false },
+    ];
 
-    // Draw the glowing central energy core
-    function drawCore() {
-      ctx.beginPath();
-      const gradient = ctx.createRadialGradient(centerX, centerY, 5, centerX, centerY, core.radius * 2);
-      gradient.addColorStop(0, core.glowColor);
-      gradient.addColorStop(1, 'transparent');
-      ctx.fillStyle = gradient;
-      ctx.arc(centerX, centerY, core.radius * 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.closePath();
+    let selectedBlock = null;
 
-      ctx.beginPath();
-      ctx.fillStyle = core.glowColor;
-      ctx.arc(centerX, centerY, core.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.closePath();
-    }
-
-    // Draw a single ring
-    function drawRing(ring, index) {
-      ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate((ring.angle * Math.PI) / 180);
-
-      // Ring
-      ctx.beginPath();
-      ctx.strokeStyle = isAligned[index] ? 'gold' : ring.color; // Highlight if aligned
-      ctx.lineWidth = 5;
-      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.closePath();
-
-      // Reference markers
-      for (let i = 0; i < markers; i++) {
-        const angle = (i * (360 / markers) * Math.PI) / 180;
-        const x = Math.cos(angle) * ring.radius;
-        const y = Math.sin(angle) * ring.radius;
-        ctx.beginPath();
+    // Draw blocks
+    function drawBlocks() {
+      blocks.forEach((block) => {
+        ctx.fillStyle = block.color;
+        ctx.fillRect(block.x, block.y, block.width, block.height);
         ctx.fillStyle = 'white';
-        ctx.arc(x, y, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.closePath();
-      }
-
-      ctx.restore();
-    }
-
-    // Draw all rings
-    function drawRings() {
-      rings.forEach((ring, index) => drawRing(ring, index));
-    }
-
-    // Draw target star bearings
-    function drawTargets() {
-      rings.forEach((ring) => {
-        const angle = (ring.targetAngle * Math.PI) / 180;
-        const x = centerX + Math.cos(angle) * ring.radius;
-        const y = centerY + Math.sin(angle) * ring.radius;
-
-        ctx.beginPath();
-        ctx.fillStyle = 'gold';
-        ctx.arc(x, y, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.closePath();
+        ctx.font = '20px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(block.polarity, block.x + block.width / 2, block.y + block.height / 1.5);
       });
     }
 
-    // Check alignment of rings
-    function checkAlignment() {
-      rings.forEach((ring, index) => {
-        const diff = Math.abs(ring.angle % 360 - ring.targetAngle);
-        isAligned[index] = diff < 5 || diff > 355; // Allow small tolerance
+    // Draw connection points
+    function drawConnectionPoints() {
+      connectionPoints.forEach((point) => {
+        ctx.strokeStyle = point.occupied ? 'gold' : 'white';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(point.x, point.y, point.width, point.height);
+        ctx.fillStyle = 'white';
+        ctx.font = '20px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(point.polarity, point.x + point.width / 2, point.y + point.height / 1.5);
       });
     }
 
-    // Display alignment progress
-    function displayProgress() {
-      const alignedCount = isAligned.filter((aligned) => aligned).length;
-      ctx.fillStyle = 'cyan';
-      ctx.font = '20px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(`Aligned Bearings: ${alignedCount} / ${rings.length}`, centerX, centerY + 250);
+    // Check if a block is clicked
+    function getClickedBlock(x, y) {
+      return blocks.find(
+        (block) =>
+          x > block.x &&
+          x < block.x + block.width &&
+          y > block.y &&
+          y < block.y + block.height &&
+          !block.connected
+      );
     }
 
-    // Rotate the selected ring
-    function rotateRing(direction) {
-      rings[selectedRing].angle += direction * rings[selectedRing].speed;
+    // Check if a block is dropped on a connection point
+    function getConnectionPoint(x, y) {
+      return connectionPoints.find(
+        (point) =>
+          x > point.x &&
+          x < point.x + point.width &&
+          y > point.y &&
+          y < point.y + point.height &&
+          !point.occupied
+      );
     }
 
-    // Handle keyboard input
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp') {
-        selectedRing = (selectedRing - 1 + rings.length) % rings.length; // Select previous ring
-      } else if (e.key === 'ArrowDown') {
-        selectedRing = (selectedRing + 1) % rings.length; // Select next ring
-      } else if (e.key === 'ArrowLeft') {
-        rotateRing(-1); // Rotate counterclockwise
-      } else if (e.key === 'ArrowRight') {
-        rotateRing(1); // Rotate clockwise
+    // Handle mouse down
+    canvas.addEventListener('mousedown', (e) => {
+      const mouseX = e.clientX - canvas.offsetLeft;
+      const mouseY = e.clientY - canvas.offsetTop;
+      selectedBlock = getClickedBlock(mouseX, mouseY);
+    });
+
+    // Handle mouse move
+    canvas.addEventListener('mousemove', (e) => {
+      if (selectedBlock) {
+        const mouseX = e.clientX - canvas.offsetLeft;
+        const mouseY = e.clientY - canvas.offsetTop;
+        selectedBlock.x = mouseX - selectedBlock.width / 2;
+        selectedBlock.y = mouseY - selectedBlock.height / 2;
       }
     });
 
-    // Handle mouse clicks
-    canvas.addEventListener('click', () => {
-      rotateRing(1); // Rotate clockwise on click
+    // Handle mouse up
+    canvas.addEventListener('mouseup', (e) => {
+      if (selectedBlock) {
+        const mouseX = e.clientX - canvas.offsetLeft;
+        const mouseY = e.clientY - canvas.offsetTop;
+        const connectionPoint = getConnectionPoint(mouseX, mouseY);
+
+        if (connectionPoint && connectionPoint.polarity !== selectedBlock.polarity) {
+          // Valid connection
+          selectedBlock.x = connectionPoint.x;
+          selectedBlock.y = connectionPoint.y;
+          selectedBlock.connected = true;
+          connectionPoint.occupied = true;
+        } else {
+          // Invalid connection, reset block position
+          selectedBlock.x = selectedBlock.originalX;
+          selectedBlock.y = selectedBlock.originalY;
+        }
+
+        selectedBlock = null;
+      }
     });
 
     // Game loop
     function gameLoop() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw the astrolabe
-      drawCore();
-      drawRings();
-      drawTargets();
+      // Draw blocks and connection points
+      drawConnectionPoints();
+      drawBlocks();
 
-      // Check alignment
-      checkAlignment();
-
-      // Display progress
-      displayProgress();
-
-      // Check if all rings are aligned
-      if (isAligned.every((aligned) => aligned)) {
+      // Check if all blocks are connected
+      if (blocks.every((block) => block.connected)) {
         ctx.fillStyle = 'gold';
         ctx.font = '30px Arial';
         ctx.textAlign = 'center';
-        ctx.fillText('Triangulation Complete!', centerX, centerY + 200);
-        return; // Stop the game loop
+        ctx.fillText('Energy Bridge Complete!', canvas.width / 2, canvas.height / 2);
       }
 
       requestAnimationFrame(gameLoop);
     }
+
+    // Initialize block positions
+    blocks.forEach((block) => {
+      block.originalX = block.x;
+      block.originalY = block.y;
+    });
 
     // Start the game loop
     gameLoop();
