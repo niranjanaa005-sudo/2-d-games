@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conduit Astrolabe</title>
+  <title>Conduit Astrolabe - Phase 2</title>
   <style>
     /* General styles */
     body {
@@ -32,8 +32,7 @@
       border: 2px solid #fff;
     }
 
-    /* Menu screen */
-    #menu-screen {
+    #menu-screen, #game-over-screen {
       position: absolute;
       top: 50%;
       left: 50%;
@@ -41,13 +40,13 @@
       text-align: center;
     }
 
-    #menu-screen h1 {
+    #menu-screen h1, #game-over-screen h1 {
       font-size: 3rem;
       margin-bottom: 20px;
       color: cyan;
     }
 
-    #menu-screen button {
+    #menu-screen button, #game-over-screen button {
       padding: 10px 20px;
       font-size: 1.2rem;
       background-color: cyan;
@@ -57,8 +56,12 @@
       border-radius: 5px;
     }
 
-    #menu-screen button:hover {
+    #menu-screen button:hover, #game-over-screen button:hover {
       background-color: #00ffff;
+    }
+
+    #game-over-screen {
+      display: none;
     }
   </style>
 </head>
@@ -67,6 +70,10 @@
     <div id="menu-screen">
       <h1>Conduit Astrolabe</h1>
       <button id="start-button">Start Game</button>
+    </div>
+    <div id="game-over-screen">
+      <h1>Game Over</h1>
+      <button id="restart-button">Restart</button>
     </div>
     <canvas id="gameCanvas"></canvas>
   </div>
@@ -81,60 +88,148 @@
     const GAME_STATES = {
       MENU: 'menu',
       PLAYING: 'playing',
-      PAUSED: 'paused',
-      COMPLETED: 'completed',
-      FAILED: 'failed',
+      GAME_OVER: 'game_over',
     };
     let currentState = GAME_STATES.MENU;
+
+    // Player setup
+    const player = {
+      x: 100,
+      y: canvas.height - 150,
+      width: 50,
+      height: 50,
+      color: 'cyan',
+      dx: 0,
+      dy: 0,
+      speed: 5,
+      jumpPower: 15,
+      gravity: 0.8,
+      grounded: false,
+    };
+
+    // Enemy setup
+    const enemies = [
+      { x: 300, y: canvas.height - 100, width: 50, height: 50, color: 'red', speed: 2, direction: 1 },
+      { x: 600, y: canvas.height - 200, width: 50, height: 50, color: 'red', speed: 3, direction: -1 },
+    ];
 
     // Level 1 environment
     const level1 = {
       platforms: [
         { x: 100, y: canvas.height - 100, width: 200, height: 20 },
         { x: 400, y: canvas.height - 200, width: 300, height: 20 },
-      ],
-      pipes: [
-        { x: 200, y: canvas.height - 150, width: 20, height: 100 },
-      ],
-      trenches: [
-        { x: 600, y: canvas.height - 50, width: 100, height: 50 },
-      ],
-      decorations: [
-        { x: 50, y: 50, radius: 10, color: 'cyan' },
+        { x: 800, y: canvas.height - 150, width: 150, height: 20 },
       ],
     };
 
-    // Draw Level 1
-    function drawLevel1() {
-      // Background
-      ctx.fillStyle = '#1a1a1a';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Keyboard controls
+    const keys = {
+      left: false,
+      right: false,
+      up: false,
+    };
 
-      // Platforms
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+    });
+
+    // Draw player
+    function drawPlayer() {
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
+
+    // Draw platforms
+    function drawPlatforms() {
       level1.platforms.forEach((platform) => {
         ctx.fillStyle = '#444';
         ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
       });
+    }
 
-      // Pipes
-      level1.pipes.forEach((pipe) => {
-        ctx.fillStyle = '#888';
-        ctx.fillRect(pipe.x, pipe.y, pipe.width, pipe.height);
+    // Draw enemies
+    function drawEnemies() {
+      enemies.forEach((enemy) => {
+        ctx.fillStyle = enemy.color;
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+      });
+    }
+
+    // Update player position
+    function updatePlayer() {
+      // Horizontal movement
+      if (keys.left) player.dx = -player.speed;
+      else if (keys.right) player.dx = player.speed;
+      else player.dx = 0;
+
+      // Jumping
+      if (keys.up && player.grounded) {
+        player.dy = -player.jumpPower;
+        player.grounded = false;
+      }
+
+      // Apply gravity
+      player.dy += player.gravity;
+
+      // Update position
+      player.x += player.dx;
+      player.y += player.dy;
+
+      // Prevent moving outside the screen
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+      // Platform collision detection
+      player.grounded = false;
+      level1.platforms.forEach((platform) => {
+        if (
+          player.x < platform.x + platform.width &&
+          player.x + player.width > platform.x &&
+          player.y + player.height < platform.y + 10 &&
+          player.y + player.height > platform.y
+        ) {
+          player.grounded = true;
+          player.dy = 0;
+          player.y = platform.y - player.height;
+        }
       });
 
-      // Trenches
-      level1.trenches.forEach((trench) => {
-        ctx.fillStyle = '#222';
-        ctx.fillRect(trench.x, trench.y, trench.width, trench.height);
-      });
+      // Ground detection
+      if (player.y + player.height > canvas.height) {
+        player.grounded = true;
+        player.dy = 0;
+        player.y = canvas.height - player.height;
+      }
+    }
 
-      // Decorations
-      level1.decorations.forEach((decoration) => {
-        ctx.beginPath();
-        ctx.arc(decoration.x, decoration.y, decoration.radius, 0, Math.PI * 2);
-        ctx.fillStyle = decoration.color;
-        ctx.fill();
-        ctx.closePath();
+    // Update enemies
+    function updateEnemies() {
+      enemies.forEach((enemy) => {
+        enemy.x += enemy.speed * enemy.direction;
+
+        // Reverse direction if hitting screen edges
+        if (enemy.x < 0 || enemy.x + enemy.width > canvas.width) {
+          enemy.direction *= -1;
+        }
+
+        // Check collision with player
+        if (
+          player.x < enemy.x + enemy.width &&
+          player.x + player.width > enemy.x &&
+          player.y < enemy.y + enemy.height &&
+          player.y + player.height > enemy.y
+        ) {
+          currentState = GAME_STATES.GAME_OVER;
+          document.getElementById('game-over-screen').style.display = 'block';
+        }
       });
     }
 
@@ -142,8 +237,17 @@
     function gameLoop() {
       if (currentState === GAME_STATES.PLAYING) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawLevel1();
+
+        // Draw level, player, and enemies
+        drawPlatforms();
+        drawPlayer();
+        drawEnemies();
+
+        // Update player and enemies
+        updatePlayer();
+        updateEnemies();
       }
+
       requestAnimationFrame(gameLoop);
     }
 
@@ -151,6 +255,14 @@
     document.getElementById('start-button').addEventListener('click', () => {
       currentState = GAME_STATES.PLAYING;
       document.getElementById('menu-screen').style.display = 'none';
+    });
+
+    // Restart button event listener
+    document.getElementById('restart-button').addEventListener('click', () => {
+      currentState = GAME_STATES.PLAYING;
+      document.getElementById('game-over-screen').style.display = 'none';
+      player.x = 100;
+      player.y = canvas.height - 150;
     });
 
     // Start the game loop
