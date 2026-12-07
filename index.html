@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Level 3 - Final Star Alignment</title>
+  <title>Level 3 - Triple Astrolabe Mechanics</title>
   <style>
     body {
       margin: 0;
@@ -20,238 +20,160 @@
       overflow: hidden;
     }
 
-    .lane {
-      position: absolute;
-      width: 100%;
-      height: 10%;
-      background: #333;
-      border: 2px solid #555;
-      border-radius: 5px;
-    }
-
-    .lane.upper {
-      top: 15%;
-    }
-
-    .lane.middle {
-      top: 45%;
-    }
-
-    .lane.lower {
-      top: 75%;
-    }
-
-    .bridge {
-      position: absolute;
-      width: 10%;
-      height: 5%;
-      background: #222;
-      border: 2px solid #555;
-      border-radius: 5px;
-      transition: background 0.5s ease, border-color 0.5s ease;
-    }
-
-    .bridge.active {
-      background: #0f0;
-      border-color: #0a0;
-      animation: glow 1s infinite alternate;
-    }
-
-    @keyframes glow {
-      from {
-        box-shadow: 0 0 10px #0f0;
-      }
-      to {
-        box-shadow: 0 0 20px #0f0;
-      }
-    }
-
     .astrolabe {
       position: absolute;
-      width: 8%;
-      height: 8%;
-      background: #0af;
-      border: 2px solid #00f;
+      width: 10%;
+      height: 10%;
+      background: #222;
+      border: 2px solid #555;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-direction: column;
       cursor: pointer;
+      transition: border-color 0.3s ease;
     }
 
-    .plasma-conduit {
+    .astrolabe.aligned {
+      border-color: lime;
+      box-shadow: 0 0 15px lime;
+    }
+
+    .ring {
+      position: absolute;
+      width: 80%;
+      height: 80%;
+      border: 2px solid #888;
+      border-radius: 50%;
+      transition: transform 0.3s ease;
+    }
+
+    .ring:nth-child(1) {
+      border-color: #f00;
+    }
+
+    .ring:nth-child(2) {
+      border-color: #0f0;
+    }
+
+    .ring:nth-child(3) {
+      border-color: #00f;
+    }
+
+    #synchronization-indicator {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 15%;
-      height: 15%;
-      background: linear-gradient(45deg, #0ff, #00f);
-      border: 3px solid #0af;
-      border-radius: 50%;
       transform: translate(-50%, -50%);
-      box-shadow: 0 0 20px #0af, 0 0 40px #0ff;
-    }
-
-    .celestial-decoration {
-      position: absolute;
-      width: 5%;
-      height: 5%;
-      background: radial-gradient(circle, #ff0, #f80);
-      border-radius: 50%;
-      animation: twinkle 2s infinite alternate;
-    }
-
-    @keyframes twinkle {
-      from {
-        opacity: 0.8;
-        transform: scale(1);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1.2);
-      }
-    }
-
-    #player {
-      position: absolute;
-      width: 5%;
-      height: 5%;
-      background: #0af;
-      border-radius: 50%;
-      top: 20%;
-      left: 10%;
-      transition: top 0.3s ease, left 0.3s ease;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      border-radius: 10px;
+      font-size: 18px;
+      display: none;
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <div id="game-container">
-    <!-- Lanes -->
-    <div class="lane upper"></div>
-    <div class="lane middle"></div>
-    <div class="lane lower"></div>
-
-    <!-- Bridges -->
-    <div id="bridge-1" class="bridge" style="top: 25%; left: 20%;"></div>
-    <div id="bridge-2" class="bridge" style="top: 55%; left: 40%;"></div>
-    <div id="bridge-3" class="bridge" style="top: 85%; left: 60%;"></div>
-
     <!-- Astrolabes -->
-    <div id="astrolabe-1" class="astrolabe" style="top: 20%; left: 15%;">A1</div>
-    <div id="astrolabe-2" class="astrolabe" style="top: 50%; left: 50%;">A2</div>
-    <div id="astrolabe-3" class="astrolabe" style="top: 80%; left: 75%;">A3</div>
+    <div id="astrolabe-1" class="astrolabe" style="top: 20%; left: 20%;">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <div id="astrolabe-2" class="astrolabe" style="top: 50%; left: 50%;">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <div id="astrolabe-3" class="astrolabe" style="top: 80%; left: 80%;">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
 
-    <!-- Plasma Conduit -->
-    <div class="plasma-conduit"></div>
-
-    <!-- Celestial Decorations -->
-    <div class="celestial-decoration" style="top: 10%; left: 10%;"></div>
-    <div class="celestial-decoration" style="top: 30%; left: 80%;"></div>
-    <div class="celestial-decoration" style="top: 70%; left: 20%;"></div>
-    <div class="celestial-decoration" style="top: 90%; left: 90%;"></div>
-
-    <!-- Player -->
-    <div id="player"></div>
+    <!-- Synchronization Indicator -->
+    <div id="synchronization-indicator">All Astrolabes Aligned!</div>
   </div>
 
   <script>
-    // Player Movement
-    const player = document.getElementById('player');
-    let playerPosition = { top: 20, left: 10 }; // Initial position in percentages
+    // Astrolabe System
+    class Astrolabe {
+      constructor(id, element, targetAngles, tolerance) {
+        this.id = id;
+        this.element = element;
+        this.targetAngles = targetAngles; // Array of target angles for each ring
+        this.currentAngles = Array(targetAngles.length).fill(0); // Current angles for each ring
+        this.tolerance = tolerance; // Alignment tolerance
+        this.isAligned = false;
 
-    function movePlayer(direction) {
-      switch (direction) {
-        case 'up':
-          playerPosition.top = Math.max(0, playerPosition.top - 5);
-          break;
-        case 'down':
-          playerPosition.top = Math.min(95, playerPosition.top + 5);
-          break;
-        case 'left':
-          playerPosition.left = Math.max(0, playerPosition.left - 5);
-          break;
-        case 'right':
-          playerPosition.left = Math.min(95, playerPosition.left + 5);
-          break;
+        // Add interaction for each ring
+        this.rings = this.element.querySelectorAll('.ring');
+        this.rings.forEach((ring, index) => {
+          ring.addEventListener('click', () => this.rotateRing(index));
+        });
       }
-      updatePlayerPosition();
-    }
 
-    function updatePlayerPosition() {
-      player.style.top = `${playerPosition.top}%`;
-      player.style.left = `${playerPosition.left}%`;
-      checkBridgeCollision();
-    }
-
-    // Bridge Activation
-    const bridges = [
-      document.getElementById('bridge-1'),
-      document.getElementById('bridge-2'),
-      document.getElementById('bridge-3'),
-    ];
-
-    function activateBridge(bridgeId) {
-      const bridge = bridges.find(b => b.id === bridgeId);
-      if (bridge) {
-        bridge.classList.add('active');
+      rotateRing(ringIndex) {
+        // Rotate the specified ring by 30 degrees
+        this.currentAngles[ringIndex] = (this.currentAngles[ringIndex] + 30) % 360;
+        this.rings[ringIndex].style.transform = `rotate(${this.currentAngles[ringIndex]}deg)`;
+        this.checkAlignment();
       }
-    }
 
-    // Check Player Collision with Bridges
-    function checkBridgeCollision() {
-      const playerRect = player.getBoundingClientRect();
-      let onActiveBridge = false;
+      checkAlignment() {
+        // Check if all rings are aligned within the tolerance
+        this.isAligned = this.targetAngles.every((target, index) =>
+          Math.abs(this.currentAngles[index] - target) <= this.tolerance
+        );
 
-      bridges.forEach(bridge => {
-        const bridgeRect = bridge.getBoundingClientRect();
-        if (
-          playerRect.left < bridgeRect.right &&
-          playerRect.right > bridgeRect.left &&
-          playerRect.top < bridgeRect.bottom &&
-          playerRect.bottom > bridgeRect.top &&
-          bridge.classList.contains('active')
-        ) {
-          onActiveBridge = true;
+        // Update visual indicator
+        if (this.isAligned) {
+          this.element.classList.add('aligned');
+        } else {
+          this.element.classList.remove('aligned');
         }
-      });
 
-      if (!onActiveBridge && playerPosition.top > 50) {
-        alert('Unsafe landing! Retry the level.');
-        resetPlayer();
+        // Check if all astrolabes are aligned
+        checkSynchronization();
       }
     }
 
-    // Reset Player Position
-    function resetPlayer() {
-      playerPosition = { top: 20, left: 10 };
-      updatePlayerPosition();
-    }
+    // Create three astrolabes
+    const astrolabe1 = new Astrolabe(
+      'astrolabe-1',
+      document.getElementById('astrolabe-1'),
+      [90, 180, 270], // Target angles for each ring
+      5 // Tolerance
+    );
 
-    // Add Keyboard Controls
-    document.addEventListener('keydown', event => {
-      switch (event.key) {
-        case 'ArrowUp':
-          movePlayer('up');
-          break;
-        case 'ArrowDown':
-          movePlayer('down');
-          break;
-        case 'ArrowLeft':
-          movePlayer('left');
-          break;
-        case 'ArrowRight':
-          movePlayer('right');
-          break;
+    const astrolabe2 = new Astrolabe(
+      'astrolabe-2',
+      document.getElementById('astrolabe-2'),
+      [45, 135, 225],
+      5
+    );
+
+    const astrolabe3 = new Astrolabe(
+      'astrolabe-3',
+      document.getElementById('astrolabe-3'),
+      [60, 120, 300],
+      5
+    );
+
+    // Central Synchronization Indicator
+    const synchronizationIndicator = document.getElementById('synchronization-indicator');
+
+    function checkSynchronization() {
+      if (astrolabe1.isAligned && astrolabe2.isAligned && astrolabe3.isAligned) {
+        synchronizationIndicator.style.display = 'block';
+      } else {
+        synchronizationIndicator.style.display = 'none';
       }
-    });
-
-    // Simulate Bridge Activation (for testing)
-    setTimeout(() => activateBridge('bridge-1'), 3000);
-    setTimeout(() => activateBridge('bridge-2'), 6000);
-    setTimeout(() => activateBridge('bridge-3'), 9000);
-
-    // Initialize Player Position
-    updatePlayerPosition();
+    }
   </script>
 </body>
 </html>
