@@ -3,163 +3,170 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dynamic Voltage Surge System</title>
+  <title>Final Countdown and Synchronization HUD</title>
   <style>
     body {
       font-family: 'Arial', sans-serif;
       background-color: #1e1e2f;
       color: #fff;
-      text-align: center;
       margin: 0;
       padding: 0;
-      overflow: hidden;
     }
     h1 {
       background-color: #6200ea;
       color: white;
       padding: 20px;
       margin: 0;
+      text-align: center;
     }
-    .game-area {
-      position: relative;
-      width: 100%;
-      height: 80vh;
+    .hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
       background-color: #121212;
-      overflow: hidden;
+      border-top: 2px solid #6200ea;
     }
-    .hazard-zone {
-      position: absolute;
-      width: 100px;
-      height: 100px;
-      background-color: #ff5252;
-      border: 2px solid #ff1744;
+    .hud-section {
+      margin: 10px 0;
+      width: 80%;
+      text-align: left;
+    }
+    .hud-section h2 {
+      font-size: 1.2em;
+      margin-bottom: 5px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background-color: #333;
       border-radius: 10px;
-      animation: warning 1s infinite alternate;
+      overflow: hidden;
+      position: relative;
     }
-    .hazard-zone.active {
-      background-color: #ffeb3b;
-      border-color: #ffc107;
-      animation: surge 0.5s infinite alternate;
+    .progress-bar-inner {
+      height: 100%;
+      background-color: #6200ea;
+      width: 0%;
+      transition: width 0.5s;
     }
-    @keyframes warning {
-      from { box-shadow: 0 0 10px #ff5252; }
-      to { box-shadow: 0 0 20px #ff1744; }
+    .countdown {
+      font-size: 2em;
+      color: #ff5252;
+      text-align: center;
     }
-    @keyframes surge {
-      from { box-shadow: 0 0 20px #ffeb3b; }
-      to { box-shadow: 0 0 40px #ffc107; }
-    }
-    .player {
-      position: absolute;
-      width: 50px;
-      height: 50px;
-      background-color: #448aff;
-      border: 2px solid #2979ff;
-      border-radius: 50%;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
-    .disabled {
-      opacity: 0.5;
-      pointer-events: none;
+    .warning {
+      color: #ffeb3b;
+      font-weight: bold;
     }
   </style>
 </head>
 <body>
-  <h1>Dynamic Voltage Surge System</h1>
-  <div class="game-area" id="gameArea">
-    <div class="player" id="player"></div>
+  <h1>Final Countdown and Synchronization HUD</h1>
+  <div class="hud">
+    <div class="hud-section">
+      <h2>Countdown Timer</h2>
+      <div class="countdown" id="countdown">10:00</div>
+    </div>
+    <div class="hud-section">
+      <h2>Astrolabe Alignment</h2>
+      <div class="progress-bar">
+        <div class="progress-bar-inner" id="astrolabeProgress"></div>
+      </div>
+    </div>
+    <div class="hud-section">
+      <h2>Celestial Triangulation Progress</h2>
+      <div class="progress-bar">
+        <div class="progress-bar-inner" id="triangulationProgress"></div>
+      </div>
+    </div>
+    <div class="hud-section">
+      <h2>Polarity Pairing Progress</h2>
+      <div class="progress-bar">
+        <div class="progress-bar-inner" id="polarityProgress"></div>
+      </div>
+    </div>
+    <div class="hud-section">
+      <h2>Plasma Bridge Network Status</h2>
+      <div class="progress-bar">
+        <div class="progress-bar-inner" id="bridgeProgress"></div>
+      </div>
+    </div>
+    <div class="hud-section">
+      <h2>Voltage Hazard Warnings</h2>
+      <div class="warning" id="hazardWarnings">No active hazards</div>
+    </div>
+    <div class="hud-section">
+      <h2>Central Conduit Synchronization</h2>
+      <div class="progress-bar">
+        <div class="progress-bar-inner" id="synchronizationProgress"></div>
+      </div>
+    </div>
+    <div class="hud-section">
+      <h2>Final Objective</h2>
+      <p>Align all astrolabes, complete celestial triangulation, pair polarities, activate plasma bridges, and synchronize the central conduit before the countdown ends!</p>
+    </div>
   </div>
   <script>
-    const gameArea = document.getElementById('gameArea');
-    const player = document.getElementById('player');
-    const hazardZones = [];
-    const hazardCount = 5; // Number of hazard zones
-    let playerDisabled = false;
+    // Countdown Timer
+    let countdownTime = 600; // 10 minutes in seconds
+    const countdownElement = document.getElementById('countdown');
 
-    // Create hazard zones dynamically
-    for (let i = 0; i < hazardCount; i++) {
-      const hazard = document.createElement('div');
-      hazard.classList.add('hazard-zone');
-      hazard.style.top = `${Math.random() * 70}vh`;
-      hazard.style.left = `${Math.random() * 90}vw`;
-      gameArea.appendChild(hazard);
-      hazardZones.push(hazard);
-    }
-
-    // Function to activate surges in a pattern
-    function activateSurges() {
-      hazardZones.forEach((hazard, index) => {
-        setTimeout(() => {
-          hazard.classList.add('active');
-          setTimeout(() => {
-            hazard.classList.remove('active');
-          }, 2000); // Active phase duration
-        }, index * 1000); // Staggered activation
-      });
-    }
-
-    // Detect collisions between player and active hazards
-    function detectCollisions() {
-      if (playerDisabled) return;
-
-      const playerRect = player.getBoundingClientRect();
-      hazardZones.forEach(hazard => {
-        if (hazard.classList.contains('active')) {
-          const hazardRect = hazard.getBoundingClientRect();
-          if (
-            playerRect.left < hazardRect.right &&
-            playerRect.right > hazardRect.left &&
-            playerRect.top < hazardRect.bottom &&
-            playerRect.bottom > hazardRect.top
-          ) {
-            handleCollision();
-          }
-        }
-      });
-    }
-
-    // Handle collision: disable player temporarily
-    function handleCollision() {
-      playerDisabled = true;
-      player.classList.add('disabled');
-      setTimeout(() => {
-        playerDisabled = false;
-        player.classList.remove('disabled');
-      }, 3000); // Disable duration
-    }
-
-    // Move player with arrow keys
-    document.addEventListener('keydown', (e) => {
-      if (playerDisabled) return;
-
-      const step = 10;
-      const playerStyle = window.getComputedStyle(player);
-      const top = parseInt(playerStyle.top);
-      const left = parseInt(playerStyle.left);
-
-      switch (e.key) {
-        case 'ArrowUp':
-          player.style.top = `${Math.max(top - step, 0)}px`;
-          break;
-        case 'ArrowDown':
-          player.style.top = `${Math.min(top + step, gameArea.offsetHeight - player.offsetHeight)}px`;
-          break;
-        case 'ArrowLeft':
-          player.style.left = `${Math.max(left - step, 0)}px`;
-          break;
-        case 'ArrowRight':
-          player.style.left = `${Math.min(left + step, gameArea.offsetWidth - player.offsetWidth)}px`;
-          break;
+    function updateCountdown() {
+      const minutes = Math.floor(countdownTime / 60);
+      const seconds = countdownTime % 60;
+      countdownElement.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+      if (countdownTime > 0) {
+        countdownTime--;
+      } else {
+        clearInterval(countdownInterval);
+        alert('Time is up! Game Over.');
       }
-    });
+    }
+    const countdownInterval = setInterval(updateCountdown, 1000);
 
-    // Game loop
-    setInterval(() => {
-      activateSurges();
-      detectCollisions();
-    }, 3000); // Surge pattern interval
+    // Progress Bars
+    const astrolabeProgress = document.getElementById('astrolabeProgress');
+    const triangulationProgress = document.getElementById('triangulationProgress');
+    const polarityProgress = document.getElementById('polarityProgress');
+    const bridgeProgress = document.getElementById('bridgeProgress');
+    const synchronizationProgress = document.getElementById('synchronizationProgress');
+
+    let astrolabeValue = 0;
+    let triangulationValue = 0;
+    let polarityValue = 0;
+    let bridgeValue = 0;
+    let synchronizationValue = 0;
+
+    function updateProgress() {
+      if (astrolabeValue < 100) astrolabeValue += 1;
+      if (triangulationValue < 100) triangulationValue += 0.5;
+      if (polarityValue < 100) polarityValue += 0.7;
+      if (bridgeValue < 100) bridgeValue += 0.3;
+      if (synchronizationValue < 100) synchronizationValue += 0.4;
+
+      astrolabeProgress.style.width = `${astrolabeValue}%`;
+      triangulationProgress.style.width = `${triangulationValue}%`;
+      polarityProgress.style.width = `${polarityValue}%`;
+      bridgeProgress.style.width = `${bridgeValue}%`;
+      synchronizationProgress.style.width = `${synchronizationValue}%`;
+
+      if (astrolabeValue === 100 && triangulationValue === 100 && polarityValue === 100 && bridgeValue === 100 && synchronizationValue === 100) {
+        alert('All objectives completed! You win!');
+        clearInterval(progressInterval);
+      }
+    }
+    const progressInterval = setInterval(updateProgress, 100);
+
+    // Voltage Hazard Warnings
+    const hazardWarnings = document.getElementById('hazardWarnings');
+    function updateHazardWarnings() {
+      const hazards = ['No active hazards', 'Voltage surge in Zone 1!', 'Voltage surge in Zone 2!', 'Voltage surge in Zone 3!'];
+      const randomHazard = hazards[Math.floor(Math.random() * hazards.length)];
+      hazardWarnings.textContent = randomHazard;
+      hazardWarnings.style.color = randomHazard === 'No active hazards' ? '#4caf50' : '#ffeb3b';
+    }
+    setInterval(updateHazardWarnings, 3000);
   </script>
 </body>
 </html>
