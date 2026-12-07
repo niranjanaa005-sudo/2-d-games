@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conduit Astrolabe - Phase 2</title>
+  <title>Plasma-Conduit Astrolabe</title>
   <style>
-    /* General styles */
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background-color: #0a0a0a;
-      color: #fff;
+      background: radial-gradient(circle, #000, #0a0a0a);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -18,252 +16,154 @@
       overflow: hidden;
     }
 
-    #game-container {
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-
     canvas {
       display: block;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(to bottom, #1a1a1a, #000);
-      border: 2px solid #fff;
+      background: transparent;
     }
 
-    #menu-screen, #game-over-screen {
+    #instructions {
       position: absolute;
-      top: 50%;
+      top: 20px;
       left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-    }
-
-    #menu-screen h1, #game-over-screen h1 {
-      font-size: 3rem;
-      margin-bottom: 20px;
+      transform: translateX(-50%);
       color: cyan;
-    }
-
-    #menu-screen button, #game-over-screen button {
-      padding: 10px 20px;
       font-size: 1.2rem;
-      background-color: cyan;
-      color: #000;
-      border: none;
-      cursor: pointer;
-      border-radius: 5px;
-    }
-
-    #menu-screen button:hover, #game-over-screen button:hover {
-      background-color: #00ffff;
-    }
-
-    #game-over-screen {
-      display: none;
+      text-align: center;
     }
   </style>
 </head>
 <body>
-  <div id="game-container">
-    <div id="menu-screen">
-      <h1>Conduit Astrolabe</h1>
-      <button id="start-button">Start Game</button>
-    </div>
-    <div id="game-over-screen">
-      <h1>Game Over</h1>
-      <button id="restart-button">Restart</button>
-    </div>
-    <canvas id="gameCanvas"></canvas>
+  <div id="instructions">
+    <p>Use <strong>Arrow Keys</strong> or <strong>Mouse Clicks</strong> to rotate the rings.</p>
+    <p>Align the rings correctly to activate the astrolabe!</p>
   </div>
+  <canvas id="astrolabeCanvas"></canvas>
   <script>
     // Canvas setup
-    const canvas = document.getElementById('gameCanvas');
+    const canvas = document.getElementById('astrolabeCanvas');
     const ctx = canvas.getContext('2d');
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    // Game states
-    const GAME_STATES = {
-      MENU: 'menu',
-      PLAYING: 'playing',
-      GAME_OVER: 'game_over',
-    };
-    let currentState = GAME_STATES.MENU;
-
-    // Player setup
-    const player = {
-      x: 100,
-      y: canvas.height - 150,
-      width: 50,
-      height: 50,
-      color: 'cyan',
-      dx: 0,
-      dy: 0,
-      speed: 5,
-      jumpPower: 15,
-      gravity: 0.8,
-      grounded: false,
-    };
-
-    // Enemy setup
-    const enemies = [
-      { x: 300, y: canvas.height - 100, width: 50, height: 50, color: 'red', speed: 2, direction: 1 },
-      { x: 600, y: canvas.height - 200, width: 50, height: 50, color: 'red', speed: 3, direction: -1 },
+    // Astrolabe properties
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const rings = [
+      { radius: 150, angle: 0, speed: 2, correctAngle: 90, color: 'cyan' },
+      { radius: 100, angle: 0, speed: 3, correctAngle: 180, color: 'lime' },
+      { radius: 50, angle: 0, speed: 4, correctAngle: 270, color: 'magenta' },
     ];
+    const core = { radius: 20, glowColor: 'yellow' };
+    const stars = 12; // Number of star symbols around the rings
 
-    // Level 1 environment
-    const level1 = {
-      platforms: [
-        { x: 100, y: canvas.height - 100, width: 200, height: 20 },
-        { x: 400, y: canvas.height - 200, width: 300, height: 20 },
-        { x: 800, y: canvas.height - 150, width: 150, height: 20 },
-      ],
-    };
+    // Interaction state
+    let selectedRing = 0; // Index of the currently selected ring
+    let isAligned = [false, false, false]; // Alignment status for each ring
 
-    // Keyboard controls
-    const keys = {
-      left: false,
-      right: false,
-      up: false,
-    };
+    // Draw the glowing central energy core
+    function drawCore() {
+      ctx.beginPath();
+      const gradient = ctx.createRadialGradient(centerX, centerY, 5, centerX, centerY, core.radius * 2);
+      gradient.addColorStop(0, core.glowColor);
+      gradient.addColorStop(1, 'transparent');
+      ctx.fillStyle = gradient;
+      ctx.arc(centerX, centerY, core.radius * 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.closePath();
 
+      ctx.beginPath();
+      ctx.fillStyle = core.glowColor;
+      ctx.arc(centerX, centerY, core.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    // Draw a single ring
+    function drawRing(ring, index) {
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate((ring.angle * Math.PI) / 180);
+
+      // Ring
+      ctx.beginPath();
+      ctx.strokeStyle = isAligned[index] ? 'gold' : ring.color; // Highlight if aligned
+      ctx.lineWidth = 5;
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.closePath();
+
+      // Star symbols
+      for (let i = 0; i < stars; i++) {
+        const angle = (i * (360 / stars) * Math.PI) / 180;
+        const x = Math.cos(angle) * ring.radius;
+        const y = Math.sin(angle) * ring.radius;
+        ctx.beginPath();
+        ctx.fillStyle = 'white';
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.closePath();
+      }
+
+      ctx.restore();
+    }
+
+    // Draw all rings
+    function drawRings() {
+      rings.forEach((ring, index) => drawRing(ring, index));
+    }
+
+    // Check alignment of rings
+    function checkAlignment() {
+      rings.forEach((ring, index) => {
+        const diff = Math.abs(ring.angle % 360 - ring.correctAngle);
+        isAligned[index] = diff < 5 || diff > 355; // Allow small tolerance
+      });
+    }
+
+    // Rotate the selected ring
+    function rotateRing(direction) {
+      rings[selectedRing].angle += direction * rings[selectedRing].speed;
+    }
+
+    // Handle keyboard input
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+      if (e.key === 'ArrowUp') {
+        selectedRing = (selectedRing - 1 + rings.length) % rings.length; // Select previous ring
+      } else if (e.key === 'ArrowDown') {
+        selectedRing = (selectedRing + 1) % rings.length; // Select next ring
+      } else if (e.key === 'ArrowLeft') {
+        rotateRing(-1); // Rotate counterclockwise
+      } else if (e.key === 'ArrowRight') {
+        rotateRing(1); // Rotate clockwise
+      }
     });
 
-    window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+    // Handle mouse clicks
+    canvas.addEventListener('click', () => {
+      rotateRing(1); // Rotate clockwise on click
     });
-
-    // Draw player
-    function drawPlayer() {
-      ctx.fillStyle = player.color;
-      ctx.fillRect(player.x, player.y, player.width, player.height);
-    }
-
-    // Draw platforms
-    function drawPlatforms() {
-      level1.platforms.forEach((platform) => {
-        ctx.fillStyle = '#444';
-        ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
-      });
-    }
-
-    // Draw enemies
-    function drawEnemies() {
-      enemies.forEach((enemy) => {
-        ctx.fillStyle = enemy.color;
-        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
-      });
-    }
-
-    // Update player position
-    function updatePlayer() {
-      // Horizontal movement
-      if (keys.left) player.dx = -player.speed;
-      else if (keys.right) player.dx = player.speed;
-      else player.dx = 0;
-
-      // Jumping
-      if (keys.up && player.grounded) {
-        player.dy = -player.jumpPower;
-        player.grounded = false;
-      }
-
-      // Apply gravity
-      player.dy += player.gravity;
-
-      // Update position
-      player.x += player.dx;
-      player.y += player.dy;
-
-      // Prevent moving outside the screen
-      if (player.x < 0) player.x = 0;
-      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
-
-      // Platform collision detection
-      player.grounded = false;
-      level1.platforms.forEach((platform) => {
-        if (
-          player.x < platform.x + platform.width &&
-          player.x + player.width > platform.x &&
-          player.y + player.height < platform.y + 10 &&
-          player.y + player.height > platform.y
-        ) {
-          player.grounded = true;
-          player.dy = 0;
-          player.y = platform.y - player.height;
-        }
-      });
-
-      // Ground detection
-      if (player.y + player.height > canvas.height) {
-        player.grounded = true;
-        player.dy = 0;
-        player.y = canvas.height - player.height;
-      }
-    }
-
-    // Update enemies
-    function updateEnemies() {
-      enemies.forEach((enemy) => {
-        enemy.x += enemy.speed * enemy.direction;
-
-        // Reverse direction if hitting screen edges
-        if (enemy.x < 0 || enemy.x + enemy.width > canvas.width) {
-          enemy.direction *= -1;
-        }
-
-        // Check collision with player
-        if (
-          player.x < enemy.x + enemy.width &&
-          player.x + player.width > enemy.x &&
-          player.y < enemy.y + enemy.height &&
-          player.y + player.height > enemy.y
-        ) {
-          currentState = GAME_STATES.GAME_OVER;
-          document.getElementById('game-over-screen').style.display = 'block';
-        }
-      });
-    }
 
     // Game loop
     function gameLoop() {
-      if (currentState === GAME_STATES.PLAYING) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Draw level, player, and enemies
-        drawPlatforms();
-        drawPlayer();
-        drawEnemies();
+      // Draw the astrolabe
+      drawCore();
+      drawRings();
 
-        // Update player and enemies
-        updatePlayer();
-        updateEnemies();
+      // Check alignment
+      checkAlignment();
+
+      // Check if all rings are aligned
+      if (isAligned.every((aligned) => aligned)) {
+        ctx.fillStyle = 'gold';
+        ctx.font = '30px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Astrolabe Activated!', centerX, centerY + 200);
       }
 
       requestAnimationFrame(gameLoop);
     }
-
-    // Start button event listener
-    document.getElementById('start-button').addEventListener('click', () => {
-      currentState = GAME_STATES.PLAYING;
-      document.getElementById('menu-screen').style.display = 'none';
-    });
-
-    // Restart button event listener
-    document.getElementById('restart-button').addEventListener('click', () => {
-      currentState = GAME_STATES.PLAYING;
-      document.getElementById('game-over-screen').style.display = 'none';
-      player.x = 100;
-      player.y = canvas.height - 150;
-    });
 
     // Start the game loop
     gameLoop();
