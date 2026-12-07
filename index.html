@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plasma-Conduit Astrolabe</title>
+  <title>Astrolabe Triangulation Puzzle</title>
   <style>
     body {
       margin: 0;
@@ -35,7 +35,7 @@
 <body>
   <div id="instructions">
     <p>Use <strong>Arrow Keys</strong> or <strong>Mouse Clicks</strong> to rotate the rings.</p>
-    <p>Align the rings correctly to activate the astrolabe!</p>
+    <p>Align all three star bearings to solve the puzzle!</p>
   </div>
   <canvas id="astrolabeCanvas"></canvas>
   <script>
@@ -49,12 +49,12 @@
     const centerX = canvas.width / 2;
     const centerY = canvas.height / 2;
     const rings = [
-      { radius: 150, angle: 0, speed: 2, correctAngle: 90, color: 'cyan' },
-      { radius: 100, angle: 0, speed: 3, correctAngle: 180, color: 'lime' },
-      { radius: 50, angle: 0, speed: 4, correctAngle: 270, color: 'magenta' },
+      { radius: 150, angle: 0, speed: 2, targetAngle: 90, color: 'cyan' },
+      { radius: 100, angle: 0, speed: 3, targetAngle: 180, color: 'lime' },
+      { radius: 50, angle: 0, speed: 4, targetAngle: 270, color: 'magenta' },
     ];
     const core = { radius: 20, glowColor: 'yellow' };
-    const stars = 12; // Number of star symbols around the rings
+    const markers = 12; // Number of reference markers around the astrolabe
 
     // Interaction state
     let selectedRing = 0; // Index of the currently selected ring
@@ -92,14 +92,14 @@
       ctx.stroke();
       ctx.closePath();
 
-      // Star symbols
-      for (let i = 0; i < stars; i++) {
-        const angle = (i * (360 / stars) * Math.PI) / 180;
+      // Reference markers
+      for (let i = 0; i < markers; i++) {
+        const angle = (i * (360 / markers) * Math.PI) / 180;
         const x = Math.cos(angle) * ring.radius;
         const y = Math.sin(angle) * ring.radius;
         ctx.beginPath();
         ctx.fillStyle = 'white';
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.closePath();
       }
@@ -112,12 +112,36 @@
       rings.forEach((ring, index) => drawRing(ring, index));
     }
 
+    // Draw target star bearings
+    function drawTargets() {
+      rings.forEach((ring) => {
+        const angle = (ring.targetAngle * Math.PI) / 180;
+        const x = centerX + Math.cos(angle) * ring.radius;
+        const y = centerY + Math.sin(angle) * ring.radius;
+
+        ctx.beginPath();
+        ctx.fillStyle = 'gold';
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.closePath();
+      });
+    }
+
     // Check alignment of rings
     function checkAlignment() {
       rings.forEach((ring, index) => {
-        const diff = Math.abs(ring.angle % 360 - ring.correctAngle);
+        const diff = Math.abs(ring.angle % 360 - ring.targetAngle);
         isAligned[index] = diff < 5 || diff > 355; // Allow small tolerance
       });
+    }
+
+    // Display alignment progress
+    function displayProgress() {
+      const alignedCount = isAligned.filter((aligned) => aligned).length;
+      ctx.fillStyle = 'cyan';
+      ctx.font = '20px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Aligned Bearings: ${alignedCount} / ${rings.length}`, centerX, centerY + 250);
     }
 
     // Rotate the selected ring
@@ -150,16 +174,21 @@
       // Draw the astrolabe
       drawCore();
       drawRings();
+      drawTargets();
 
       // Check alignment
       checkAlignment();
+
+      // Display progress
+      displayProgress();
 
       // Check if all rings are aligned
       if (isAligned.every((aligned) => aligned)) {
         ctx.fillStyle = 'gold';
         ctx.font = '30px Arial';
         ctx.textAlign = 'center';
-        ctx.fillText('Astrolabe Activated!', centerX, centerY + 200);
+        ctx.fillText('Triangulation Complete!', centerX, centerY + 200);
+        return; // Stop the game loop
       }
 
       requestAnimationFrame(gameLoop);
