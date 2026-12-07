@@ -3,150 +3,146 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Voltage Surge Hazard System - Level 1</title>
+  <title>Level 2 - Voltage Trenches</title>
   <style>
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: radial-gradient(circle, #000, #0a0a0a);
+      background: #111;
       color: white;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      overflow: hidden;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
       height: 100vh;
-      overflow: hidden;
+      background: linear-gradient(to bottom, #222, #000);
     }
-    #hud {
+    .lane {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .progress-bar {
-      width: 100%;
+      width: 40%;
+      height: 30%;
       background: #333;
-      border: 1px solid #555;
-      border-radius: 5px;
-      overflow: hidden;
+      border: 2px solid #555;
+      border-radius: 10px;
     }
-    .progress-bar div {
-      height: 20px;
-      background: #0f0;
-      width: 0%;
-      transition: width 0.3s ease;
+    .lane.safe {
+      background: #2a2;
     }
-    #victory-screen {
-      display: none;
+    .lane.hazard {
+      background: #a22;
+    }
+    .platform {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.8);
-      color: white;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      width: 10%;
+      height: 10%;
+      background: #444;
+      border: 2px solid #666;
+      border-radius: 5px;
     }
-    button {
-      margin: 10px;
-      padding: 10px 20px;
-      font-size: 16px;
-      cursor: pointer;
+    .conduit {
+      position: absolute;
+      width: 5%;
+      height: 5%;
+      background: #888;
+      border-radius: 50%;
+    }
+    .target {
+      position: absolute;
+      width: 5%;
+      height: 5%;
+      background: #ff0;
+      border: 2px solid #aaa;
+      border-radius: 50%;
+    }
+    .astrolabe {
+      position: absolute;
+      width: 8%;
+      height: 8%;
+      background: #0af;
+      border: 2px solid #00f;
+      border-radius: 50%;
     }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <div>Countdown Timer: <span id="timer">5:00</span></div>
-    <div>Star Alignment Progress:</div>
-    <div class="progress-bar"><div id="star-progress"></div></div>
-    <div>Polarity Block Connection Progress:</div>
-    <div class="progress-bar"><div id="polarity-progress"></div></div>
-    <div>Bridge Activation Progress:</div>
-    <div class="progress-bar"><div id="bridge-progress"></div></div>
-    <div id="instructions">Follow the tutorial to complete Level 1.</div>
-  </div>
-  <div id="victory-screen">
-    <h1>Level 1 Complete!</h1>
-    <button id="retry-button">Retry</button>
-    <button id="next-level-button">Next Level</button>
+  <div id="game-container">
+    <!-- Relay Lanes -->
+    <div class="lane safe" style="top: 10%; left: 10%;"></div>
+    <div class="lane hazard" style="top: 50%; left: 50%;"></div>
+
+    <!-- Elevated Platforms -->
+    <div class="platform" style="top: 20%; left: 30%;"></div>
+    <div class="platform" style="top: 60%; left: 70%;"></div>
+
+    <!-- Electrical Conduits -->
+    <div class="conduit" style="top: 25%; left: 35%;"></div>
+    <div class="conduit" style="top: 65%; left: 75%;"></div>
+
+    <!-- Target Locations -->
+    <div class="target" style="top: 15%; left: 80%;"></div>
+    <div class="target" style="top: 70%; left: 20%;"></div>
+
+    <!-- Astrolabe Puzzle Stations -->
+    <div class="astrolabe" style="top: 30%; left: 15%;"></div>
+    <div class="astrolabe" style="top: 55%; left: 60%;"></div>
   </div>
   <script>
-    // JavaScript Code
-    const timerElement = document.getElementById('timer');
-    const starProgress = document.getElementById('star-progress');
-    const polarityProgress = document.getElementById('polarity-progress');
-    const bridgeProgress = document.getElementById('bridge-progress');
-    const instructions = document.getElementById('instructions');
-    const victoryScreen = document.getElementById('victory-screen');
-    const retryButton = document.getElementById('retry-button');
-    const nextLevelButton = document.getElementById('next-level-button');
+    // JavaScript for Level 2 Logic
+    const gameContainer = document.getElementById('game-container');
 
-    let timeRemaining = 300; // 5 minutes in seconds
-    let starProgressValue = 0;
-    let polarityProgressValue = 0;
-    let bridgeProgressValue = 0;
-
-    // Countdown Timer
-    function updateTimer() {
-      const minutes = Math.floor(timeRemaining / 60);
-      const seconds = timeRemaining % 60;
-      timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-      if (timeRemaining > 0) {
-        timeRemaining--;
-      } else {
-        endLevel(false);
+    // Player and Camera System (Reused from Level 1)
+    let player = {
+      x: 50,
+      y: 50,
+      move: function(dx, dy) {
+        this.x += dx;
+        this.y += dy;
+        this.updatePosition();
+      },
+      updatePosition: function() {
+        // Update player position logic
       }
-    }
+    };
 
-    // Update Progress Bars
-    function updateProgress() {
-      starProgress.style.width = `${starProgressValue}%`;
-      polarityProgress.style.width = `${polarityProgressValue}%`;
-      bridgeProgress.style.width = `${bridgeProgressValue}%`;
-
-      if (starProgressValue === 100 && polarityProgressValue === 100 && bridgeProgressValue === 100) {
-        endLevel(true);
+    // Add Event Listeners for Player Movement
+    document.addEventListener('keydown', (event) => {
+      switch (event.key) {
+        case 'ArrowUp':
+          player.move(0, -5);
+          break;
+        case 'ArrowDown':
+          player.move(0, 5);
+          break;
+        case 'ArrowLeft':
+          player.move(-5, 0);
+          break;
+        case 'ArrowRight':
+          player.move(5, 0);
+          break;
       }
-    }
-
-    // End Level
-    function endLevel(success) {
-      clearInterval(timerInterval);
-      if (success) {
-        victoryScreen.style.display = 'flex';
-      } else {
-        instructions.textContent = 'You failed! Retry the level.';
-      }
-    }
-
-    // Retry Button
-    retryButton.addEventListener('click', () => {
-      location.reload();
     });
 
-    // Next Level Button
-    nextLevelButton.addEventListener('click', () => {
-      alert('Level 2 Unlocked!');
-      // Logic to unlock Level 2
+    // Add Logic for Dual-Target Triangulation
+    let targetsActivated = 0;
+    const targets = document.querySelectorAll('.target');
+    targets.forEach(target => {
+      target.addEventListener('click', () => {
+        target.style.background = '#0f0'; // Mark as activated
+        targetsActivated++;
+        if (targetsActivated === 2) {
+          alert('Level 2 Complete!');
+        }
+      });
     });
 
-    // Simulate Progress (for demo purposes)
-    setInterval(() => {
-      if (starProgressValue < 100) starProgressValue += 10;
-      if (polarityProgressValue < 100) polarityProgressValue += 5;
-      if (bridgeProgressValue < 100) bridgeProgressValue += 15;
-      updateProgress();
-    }, 1000);
-
-    // Start Timer
-    const timerInterval = setInterval(updateTimer, 1000);
+    // Add Logic for Astrolabe Puzzle Stations
+    const astrolabes = document.querySelectorAll('.astrolabe');
+    astrolabes.forEach(astrolabe => {
+      astrolabe.addEventListener('click', () => {
+        astrolabe.style.background = '#0f0'; // Mark as solved
+      });
+    });
   </script>
 </body>
 </html>
