@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Level 2 - Complete Challenge</title>
+  <title>Level 3 - Final Star Alignment</title>
   <style>
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: linear-gradient(to bottom, #111, #000);
+      background: radial-gradient(circle, #000, #111, #222);
       color: white;
       overflow: hidden;
     }
@@ -20,183 +20,238 @@
       overflow: hidden;
     }
 
-    #hud {
+    .lane {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(0, 0, 0, 0.8);
-      padding: 10px;
-      border-radius: 5px;
-      color: white;
-      font-size: 14px;
-    }
-
-    .hud-item {
-      margin: 0 10px;
-    }
-
-    #victory-screen,
-    #retry-screen {
-      position: absolute;
-      top: 0;
-      left: 0;
       width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.9);
-      color: white;
+      height: 10%;
+      background: #333;
+      border: 2px solid #555;
+      border-radius: 5px;
+    }
+
+    .lane.upper {
+      top: 15%;
+    }
+
+    .lane.middle {
+      top: 45%;
+    }
+
+    .lane.lower {
+      top: 75%;
+    }
+
+    .bridge {
+      position: absolute;
+      width: 10%;
+      height: 5%;
+      background: #222;
+      border: 2px solid #555;
+      border-radius: 5px;
+      transition: background 0.5s ease, border-color 0.5s ease;
+    }
+
+    .bridge.active {
+      background: #0f0;
+      border-color: #0a0;
+      animation: glow 1s infinite alternate;
+    }
+
+    @keyframes glow {
+      from {
+        box-shadow: 0 0 10px #0f0;
+      }
+      to {
+        box-shadow: 0 0 20px #0f0;
+      }
+    }
+
+    .astrolabe {
+      position: absolute;
+      width: 8%;
+      height: 8%;
+      background: #0af;
+      border: 2px solid #00f;
+      border-radius: 50%;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      display: none;
+      cursor: pointer;
     }
 
-    button {
-      margin: 10px;
-      padding: 10px 20px;
-      font-size: 16px;
-      cursor: pointer;
+    .plasma-conduit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 15%;
+      height: 15%;
+      background: linear-gradient(45deg, #0ff, #00f);
+      border: 3px solid #0af;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 20px #0af, 0 0 40px #0ff;
+    }
+
+    .celestial-decoration {
+      position: absolute;
+      width: 5%;
+      height: 5%;
+      background: radial-gradient(circle, #ff0, #f80);
+      border-radius: 50%;
+      animation: twinkle 2s infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from {
+        opacity: 0.8;
+        transform: scale(1);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1.2);
+      }
+    }
+
+    #player {
+      position: absolute;
+      width: 5%;
+      height: 5%;
+      background: #0af;
+      border-radius: 50%;
+      top: 20%;
+      left: 10%;
+      transition: top 0.3s ease, left 0.3s ease;
     }
   </style>
 </head>
 <body>
   <div id="game-container">
-    <!-- HUD -->
-    <div id="hud">
-      <div class="hud-item">Time Left: <span id="timer">3:00</span></div>
-      <div class="hud-item">Astrolabe 1: <span id="astrolabe-1-status">Not Aligned</span></div>
-      <div class="hud-item">Astrolabe 2: <span id="astrolabe-2-status">Not Aligned</span></div>
-      <div class="hud-item">Star Progress: <span id="star-progress">0%</span></div>
-      <div class="hud-item">Polarity Connections: <span id="polarity-connections">0/4</span></div>
-      <div class="hud-item">Active Bridges: <span id="bridge-count">0/3</span></div>
-      <div class="hud-item" id="voltage-warning" style="color: red; display: none;">Voltage Surge Active!</div>
-    </div>
+    <!-- Lanes -->
+    <div class="lane upper"></div>
+    <div class="lane middle"></div>
+    <div class="lane lower"></div>
 
-    <!-- Victory Screen -->
-    <div id="victory-screen">
-      <h1>Level 2 Complete!</h1>
-      <button id="next-level-button">Next Level</button>
-    </div>
+    <!-- Bridges -->
+    <div id="bridge-1" class="bridge" style="top: 25%; left: 20%;"></div>
+    <div id="bridge-2" class="bridge" style="top: 55%; left: 40%;"></div>
+    <div id="bridge-3" class="bridge" style="top: 85%; left: 60%;"></div>
 
-    <!-- Retry Screen -->
-    <div id="retry-screen">
-      <h1>You Failed!</h1>
-      <button id="retry-button">Retry</button>
-    </div>
+    <!-- Astrolabes -->
+    <div id="astrolabe-1" class="astrolabe" style="top: 20%; left: 15%;">A1</div>
+    <div id="astrolabe-2" class="astrolabe" style="top: 50%; left: 50%;">A2</div>
+    <div id="astrolabe-3" class="astrolabe" style="top: 80%; left: 75%;">A3</div>
+
+    <!-- Plasma Conduit -->
+    <div class="plasma-conduit"></div>
+
+    <!-- Celestial Decorations -->
+    <div class="celestial-decoration" style="top: 10%; left: 10%;"></div>
+    <div class="celestial-decoration" style="top: 30%; left: 80%;"></div>
+    <div class="celestial-decoration" style="top: 70%; left: 20%;"></div>
+    <div class="celestial-decoration" style="top: 90%; left: 90%;"></div>
+
+    <!-- Player -->
+    <div id="player"></div>
   </div>
 
   <script>
-    // Timer
-    let timeLeft = 180; // 3 minutes in seconds
-    const timerElement = document.getElementById('timer');
+    // Player Movement
+    const player = document.getElementById('player');
+    let playerPosition = { top: 20, left: 10 }; // Initial position in percentages
 
-    function updateTimer() {
-      const minutes = Math.floor(timeLeft / 60);
-      const seconds = timeLeft % 60;
-      timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-      if (timeLeft > 0) {
-        timeLeft--;
-      } else {
-        endLevel(false);
+    function movePlayer(direction) {
+      switch (direction) {
+        case 'up':
+          playerPosition.top = Math.max(0, playerPosition.top - 5);
+          break;
+        case 'down':
+          playerPosition.top = Math.min(95, playerPosition.top + 5);
+          break;
+        case 'left':
+          playerPosition.left = Math.max(0, playerPosition.left - 5);
+          break;
+        case 'right':
+          playerPosition.left = Math.min(95, playerPosition.left + 5);
+          break;
       }
+      updatePlayerPosition();
     }
 
-    const timerInterval = setInterval(updateTimer, 1000);
-
-    // HUD Elements
-    const astrolabe1Status = document.getElementById('astrolabe-1-status');
-    const astrolabe2Status = document.getElementById('astrolabe-2-status');
-    const starProgress = document.getElementById('star-progress');
-    const polarityConnections = document.getElementById('polarity-connections');
-    const bridgeCount = document.getElementById('bridge-count');
-    const voltageWarning = document.getElementById('voltage-warning');
-
-    // Game State
-    let astrolabe1Aligned = false;
-    let astrolabe2Aligned = false;
-    let starAlignmentProgress = 0;
-    let successfulPolarityConnections = 0;
-    let activeBridges = 0;
-
-    // Astrolabe System
-    function alignAstrolabe(astrolabeNumber) {
-      if (astrolabeNumber === 1) {
-        astrolabe1Aligned = true;
-        astrolabe1Status.textContent = 'Aligned';
-        astrolabe1Status.style.color = 'lime';
-      } else if (astrolabeNumber === 2) {
-        astrolabe2Aligned = true;
-        astrolabe2Status.textContent = 'Aligned';
-        astrolabe2Status.style.color = 'lime';
-      }
-      checkLevelCompletion();
-    }
-
-    // Polarity Connections
-    function updatePolarityConnections() {
-      successfulPolarityConnections++;
-      polarityConnections.textContent = `${successfulPolarityConnections}/4`;
-      checkLevelCompletion();
+    function updatePlayerPosition() {
+      player.style.top = `${playerPosition.top}%`;
+      player.style.left = `${playerPosition.left}%`;
+      checkBridgeCollision();
     }
 
     // Bridge Activation
-    function activateBridge() {
-      activeBridges++;
-      bridgeCount.textContent = `${activeBridges}/3`;
-      checkLevelCompletion();
-    }
+    const bridges = [
+      document.getElementById('bridge-1'),
+      document.getElementById('bridge-2'),
+      document.getElementById('bridge-3'),
+    ];
 
-    // Voltage Surge Warning
-    function showVoltageWarning(active) {
-      voltageWarning.style.display = active ? 'block' : 'none';
-    }
-
-    // Level Completion
-    function checkLevelCompletion() {
-      if (
-        astrolabe1Aligned &&
-        astrolabe2Aligned &&
-        successfulPolarityConnections === 4 &&
-        activeBridges === 3
-      ) {
-        endLevel(true);
+    function activateBridge(bridgeId) {
+      const bridge = bridges.find(b => b.id === bridgeId);
+      if (bridge) {
+        bridge.classList.add('active');
       }
     }
 
-    function endLevel(success) {
-      clearInterval(timerInterval);
-      if (success) {
-        document.getElementById('victory-screen').style.display = 'flex';
-      } else {
-        document.getElementById('retry-screen').style.display = 'flex';
+    // Check Player Collision with Bridges
+    function checkBridgeCollision() {
+      const playerRect = player.getBoundingClientRect();
+      let onActiveBridge = false;
+
+      bridges.forEach(bridge => {
+        const bridgeRect = bridge.getBoundingClientRect();
+        if (
+          playerRect.left < bridgeRect.right &&
+          playerRect.right > bridgeRect.left &&
+          playerRect.top < bridgeRect.bottom &&
+          playerRect.bottom > bridgeRect.top &&
+          bridge.classList.contains('active')
+        ) {
+          onActiveBridge = true;
+        }
+      });
+
+      if (!onActiveBridge && playerPosition.top > 50) {
+        alert('Unsafe landing! Retry the level.');
+        resetPlayer();
       }
     }
 
-    // Retry and Next Level Buttons
-    document.getElementById('retry-button').addEventListener('click', () => {
-      location.reload();
+    // Reset Player Position
+    function resetPlayer() {
+      playerPosition = { top: 20, left: 10 };
+      updatePlayerPosition();
+    }
+
+    // Add Keyboard Controls
+    document.addEventListener('keydown', event => {
+      switch (event.key) {
+        case 'ArrowUp':
+          movePlayer('up');
+          break;
+        case 'ArrowDown':
+          movePlayer('down');
+          break;
+        case 'ArrowLeft':
+          movePlayer('left');
+          break;
+        case 'ArrowRight':
+          movePlayer('right');
+          break;
+      }
     });
 
-    document.getElementById('next-level-button').addEventListener('click', () => {
-      alert('Level 3 Unlocked!');
-      // Logic to unlock Level 3
-    });
+    // Simulate Bridge Activation (for testing)
+    setTimeout(() => activateBridge('bridge-1'), 3000);
+    setTimeout(() => activateBridge('bridge-2'), 6000);
+    setTimeout(() => activateBridge('bridge-3'), 9000);
 
-    // Simulate Progress (for testing)
-    setTimeout(() => alignAstrolabe(1), 5000);
-    setTimeout(() => alignAstrolabe(2), 10000);
-    setTimeout(() => updatePolarityConnections(), 15000);
-    setTimeout(() => updatePolarityConnections(), 20000);
-    setTimeout(() => updatePolarityConnections(), 25000);
-    setTimeout(() => updatePolarityConnections(), 30000);
-    setTimeout(() => activateBridge(), 35000);
-    setTimeout(() => activateBridge(), 40000);
-    setTimeout(() => activateBridge(), 45000);
+    // Initialize Player Position
+    updatePlayerPosition();
   </script>
 </body>
 </html>
