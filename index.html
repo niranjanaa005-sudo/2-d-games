@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Advanced Polarity Network - Level 3</title>
+  <title>Three-Lane Plasma Bridge Network</title>
   <style>
     body {
       font-family: 'Arial', sans-serif;
-      background-color: #f4f4f9;
-      color: #333;
+      background-color: #1e1e2f;
+      color: #fff;
       text-align: center;
       margin: 0;
       padding: 0;
@@ -26,7 +26,7 @@
       align-items: center;
       gap: 15px;
     }
-    .energy-block, .relay-socket {
+    .energy-block, .relay-socket, .bridge {
       display: inline-block;
       width: 100px;
       height: 100px;
@@ -40,65 +40,73 @@
       cursor: pointer;
       transition: transform 0.2s, box-shadow 0.2s;
     }
-    .energy-block:hover, .relay-socket:hover {
+    .energy-block:hover, .relay-socket:hover, .bridge:hover {
       transform: scale(1.1);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
     }
     .positive { background-color: #ff5252; }
     .negative { background-color: #448aff; }
     .relay-socket { background-color: #9e9e9e; color: #fff; }
-    .network-diagram, .completed-pairs {
+    .bridge {
+      background-color: #333;
+      border: 2px solid #555;
+      position: relative;
+    }
+    .bridge.active {
+      background: linear-gradient(90deg, #ff5252, #448aff);
+      animation: glow 1.5s infinite alternate;
+    }
+    @keyframes glow {
+      from { box-shadow: 0 0 10px #ff5252; }
+      to { box-shadow: 0 0 20px #448aff; }
+    }
+    .progress-bar {
       margin: 20px auto;
-      padding: 15px;
-      border: 2px solid #ccc;
-      border-radius: 10px;
-      background-color: #fff;
       width: 80%;
-      text-align: left;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      height: 20px;
+      background-color: #333;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
     }
-    ul {
-      list-style-type: none;
-      padding: 0;
+    .progress-bar-inner {
+      height: 100%;
+      background-color: #6200ea;
+      width: 0%;
+      transition: width 0.5s;
     }
-    li {
-      padding: 5px 0;
-      font-size: 1.1em;
-    }
-    .highlight {
-      color: #6200ea;
-      font-weight: bold;
+    .network-status {
+      margin: 20px;
+      font-size: 1.2em;
     }
   </style>
 </head>
 <body>
-  <h1>Advanced Polarity Network - Level 3</h1>
+  <h1>Three-Lane Plasma Bridge Network</h1>
   <div class="lane" id="lane1">
     <div class="energy-block positive" data-id="P1">+1</div>
-    <div class="energy-block negative" data-id="N1">-1</div>
     <div class="relay-socket" data-id="R1">R1</div>
+    <div class="bridge" data-id="B1">Bridge 1</div>
   </div>
   <div class="lane" id="lane2">
-    <div class="energy-block positive" data-id="P2">+2</div>
-    <div class="energy-block negative" data-id="N2">-2</div>
+    <div class="energy-block negative" data-id="N1">-1</div>
     <div class="relay-socket" data-id="R2">R2</div>
+    <div class="bridge" data-id="B2">Bridge 2</div>
   </div>
   <div class="lane" id="lane3">
-    <div class="energy-block positive" data-id="P3">+3</div>
-    <div class="energy-block negative" data-id="N3">-3</div>
+    <div class="energy-block positive" data-id="P2">+2</div>
     <div class="relay-socket" data-id="R3">R3</div>
+    <div class="bridge" data-id="B3">Bridge 3</div>
   </div>
-  <div class="network-diagram" id="networkDiagram">
-    <h3>Connection Network Diagram</h3>
-    <ul id="connections"></ul>
+  <div class="progress-bar">
+    <div class="progress-bar-inner" id="progressBar"></div>
   </div>
-  <div class="completed-pairs" id="completedPairs">
-    <h3>Completed Polarity Pairs</h3>
-    <ul id="pairs"></ul>
-  </div>
+  <div class="network-status" id="networkStatus">Network Status: Incomplete</div>
   <script>
     const connections = [];
     const completedPairs = [];
+    const bridges = document.querySelectorAll('.bridge');
+    let progress = 0;
 
     document.querySelectorAll('.energy-block, .relay-socket').forEach(element => {
       element.addEventListener('click', () => {
@@ -113,6 +121,7 @@
           const lastConnection = connections.pop();
           if (!completedPairs.some(pair => pair.includes(lastConnection.id) && pair.includes(id))) {
             completedPairs.push([lastConnection.id, id]);
+            activateBridge(id);
             updateCompletedPairs();
           } else {
             alert('Duplicate connection is not allowed!');
@@ -122,6 +131,15 @@
       });
     });
 
+    function activateBridge(id) {
+      const bridge = Array.from(bridges).find(b => b.getAttribute('data-id') === `B${id.slice(-1)}`);
+      if (bridge) {
+        bridge.classList.add('active');
+        progress += 33; // Increment progress for each bridge activation
+        updateProgress();
+      }
+    }
+
     function updateNetworkDiagram() {
       const connectionsList = document.getElementById('connections');
       connectionsList.innerHTML = connections.map(conn => `<li><span class="highlight">${conn.id}</span> (${conn.polarity})</li>`).join('');
@@ -130,6 +148,18 @@
     function updateCompletedPairs() {
       const pairsList = document.getElementById('pairs');
       pairsList.innerHTML = completedPairs.map(pair => `<li><span class="highlight">${pair[0]}</span> ↔ <span class="highlight">${pair[1]}</span></li>`).join('');
+    }
+
+    function updateProgress() {
+      const progressBar = document.getElementById('progressBar');
+      progressBar.style.width = `${progress}%`;
+      const networkStatus = document.getElementById('networkStatus');
+      if (progress === 100) {
+        networkStatus.textContent = 'Network Status: Complete!';
+        networkStatus.style.color = '#4caf50';
+      } else {
+        networkStatus.textContent = `Network Status: ${progress}% Complete`;
+      }
     }
   </script>
 </body>
