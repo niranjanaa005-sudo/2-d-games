@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Level 2 - Voltage Trenches</title>
+  <title>Level 2 - Advanced Star Triangulation</title>
   <style>
     body {
       margin: 0;
@@ -18,30 +18,6 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-    }
-
-    .lane {
-      position: absolute;
-      width: 100%;
-      height: 10%;
-      background: #333;
-    }
-
-    .platform {
-      position: absolute;
-      width: 10%;
-      height: 5%;
-      background: #444;
-      border: 2px solid #666;
-      border-radius: 5px;
-    }
-
-    .gap {
-      position: absolute;
-      width: 10%;
-      height: 5%;
-      background: #a22;
-      border: 2px solid #800;
     }
 
     .astrolabe {
@@ -66,61 +42,51 @@
       border-radius: 5px;
     }
 
-    .target {
+    #relay {
       position: absolute;
-      width: 5%;
-      height: 5%;
-      background: #ff0;
-      border: 2px solid #aaa;
+      top: 50%;
+      left: 50%;
+      width: 10%;
+      height: 10%;
+      background: #444;
+      border: 2px solid #666;
       border-radius: 50%;
-      cursor: pointer;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 16px;
     }
 
-    #player {
-      position: absolute;
-      width: 5%;
-      height: 5%;
-      background: #0af;
-      border-radius: 50%;
-      top: 20%;
-      left: 10%;
-      transition: top 0.3s ease, left 0.3s ease;
+    #relay.active {
+      background: #0f0;
+      border-color: #0a0;
+      color: black;
     }
   </style>
 </head>
 <body>
   <div id="game-container">
-    <!-- Lanes -->
-    <div class="lane upper" style="top: 20%;"></div>
-    <div class="lane lower" style="top: 60%;"></div>
-
-    <!-- Platforms and Gaps -->
-    <div class="platform" style="top: 40%; left: 30%;"></div>
-    <div class="platform" style="top: 40%; left: 60%;"></div>
-    <div class="gap" style="top: 40%; left: 45%;"></div>
-
     <!-- Astrolabes -->
-    <div id="astrolabe-1" class="astrolabe" style="top: 30%; left: 15%;"></div>
-    <div id="astrolabe-2" class="astrolabe" style="top: 55%; left: 60%;"></div>
-    <div id="alignment-indicator-1" class="indicator" style="top: 40%; left: 15%;">Astrolabe 1: Not Aligned</div>
-    <div id="alignment-indicator-2" class="indicator" style="top: 65%; left: 60%;">Astrolabe 2: Not Aligned</div>
+    <div id="astrolabe-1" class="astrolabe" style="top: 30%; left: 20%;"></div>
+    <div id="astrolabe-2" class="astrolabe" style="top: 60%; left: 70%;"></div>
+    <div id="alignment-indicator-1" class="indicator" style="top: 40%; left: 20%;">Astrolabe 1: Not Aligned</div>
+    <div id="alignment-indicator-2" class="indicator" style="top: 70%; left: 70%;">Astrolabe 2: Not Aligned</div>
 
-    <!-- Targets -->
-    <div id="target-1" class="target" style="top: 15%; left: 80%;"></div>
-    <div id="target-2" class="target" style="top: 70%; left: 20%;"></div>
-
-    <!-- Player -->
-    <div id="player"></div>
+    <!-- Central Relay -->
+    <div id="relay">Relay Inactive</div>
   </div>
 
   <script>
-    // Astrolabe System
+    // Astrolabe System with Advanced Star Triangulation
     class Astrolabe {
-      constructor(elementId, indicatorId, targetAngle) {
+      constructor(elementId, indicatorId, targetAngles, tolerance) {
         this.element = document.getElementById(elementId);
         this.indicator = document.getElementById(indicatorId);
         this.currentAngle = 0;
-        this.targetAngle = targetAngle;
+        this.targetAngles = targetAngles; // Array of target angles
+        this.tolerance = tolerance; // Angle tolerance
         this.isAligned = false;
 
         // Add interaction
@@ -135,147 +101,41 @@
       }
 
       checkAlignment() {
-        // Check if the current angle matches the target angle
-        if (this.currentAngle === this.targetAngle) {
-          this.isAligned = true;
+        // Check if the current angle matches any target angle within tolerance
+        this.isAligned = this.targetAngles.some(
+          target => Math.abs(this.currentAngle - target) <= this.tolerance
+        );
+
+        // Update visual indicator
+        if (this.isAligned) {
           this.indicator.textContent = `${this.element.id}: Aligned!`;
           this.indicator.style.color = 'lime';
         } else {
-          this.isAligned = false;
           this.indicator.textContent = `${this.element.id}: Not Aligned`;
           this.indicator.style.color = 'white';
         }
 
-        // Check if both astrolabes and targets are aligned
-        checkLevelCompletion();
+        // Check if the central relay can be activated
+        checkRelayActivation();
       }
     }
 
-    // Create two independent astrolabes
-    const astrolabe1 = new Astrolabe('astrolabe-1', 'alignment-indicator-1', 90);
-    const astrolabe2 = new Astrolabe('astrolabe-2', 'alignment-indicator-2', 180);
+    // Create two independent astrolabes with multiple target angles
+    const astrolabe1 = new Astrolabe('astrolabe-1', 'alignment-indicator-1', [90, 180], 5);
+    const astrolabe2 = new Astrolabe('astrolabe-2', 'alignment-indicator-2', [45, 270], 5);
 
-    // Target System
-    let targetsActivated = 0;
-    const targets = document.querySelectorAll('.target');
-    targets.forEach(target => {
-      target.addEventListener('click', () => {
-        if (target.style.background !== '#0f0') {
-          target.style.background = '#0f0'; // Mark as activated
-          targetsActivated++;
-          checkLevelCompletion();
-        }
-      });
-    });
+    // Central Relay Activation
+    const relay = document.getElementById('relay');
 
-    // Player Movement and Collision
-    const player = document.getElementById('player');
-    let playerPosition = { top: 20, left: 10 }; // Initial position in percentages
-    let currentLane = 'upper';
-
-    function movePlayer(direction) {
-      switch (direction) {
-        case 'up':
-          if (currentLane === 'lower') transitionLane('upper');
-          break;
-        case 'down':
-          if (currentLane === 'upper') transitionLane('lower');
-          break;
-        case 'left':
-          playerPosition.left = Math.max(0, playerPosition.left - 5);
-          break;
-        case 'right':
-          playerPosition.left = Math.min(95, playerPosition.left + 5);
-          break;
-      }
-      updatePlayerPosition();
-    }
-
-    function transitionLane(targetLane) {
-      if (targetLane === 'upper') {
-        playerPosition.top = 20;
-        currentLane = 'upper';
-      } else if (targetLane === 'lower') {
-        playerPosition.top = 60;
-        currentLane = 'lower';
-      }
-      updatePlayerPosition();
-    }
-
-    function updatePlayerPosition() {
-      player.style.top = `${playerPosition.top}%`;
-      player.style.left = `${playerPosition.left}%`;
-      checkCollisions();
-    }
-
-    function checkCollisions() {
-      const playerRect = player.getBoundingClientRect();
-      let isOnPlatform = false;
-
-      document.querySelectorAll('.platform').forEach(platform => {
-        const platformRect = platform.getBoundingClientRect();
-        if (
-          playerRect.left < platformRect.right &&
-          playerRect.right > platformRect.left &&
-          playerRect.top < platformRect.bottom &&
-          playerRect.bottom > platformRect.top
-        ) {
-          isOnPlatform = true;
-        }
-      });
-
-      document.querySelectorAll('.gap').forEach(gap => {
-        const gapRect = gap.getBoundingClientRect();
-        if (
-          playerRect.left < gapRect.right &&
-          playerRect.right > gapRect.left &&
-          playerRect.top < gapRect.bottom &&
-          playerRect.bottom > gapRect.top
-        ) {
-          alert('You fell into a gap! Retry the level.');
-          resetPlayer();
-        }
-      });
-
-      if (!isOnPlatform && currentLane === 'lower') {
-        alert('Unsafe landing! Retry the level.');
-        resetPlayer();
+    function checkRelayActivation() {
+      if (astrolabe1.isAligned && astrolabe2.isAligned) {
+        relay.textContent = 'Relay Active!';
+        relay.classList.add('active');
+      } else {
+        relay.textContent = 'Relay Inactive';
+        relay.classList.remove('active');
       }
     }
-
-    function resetPlayer() {
-      playerPosition = { top: 20, left: 10 };
-      currentLane = 'upper';
-      updatePlayerPosition();
-    }
-
-    // Check Level Completion
-    function checkLevelCompletion() {
-      if (astrolabe1.isAligned && astrolabe2.isAligned && targetsActivated === 2) {
-        alert('Level 2 Complete!');
-      }
-    }
-
-    // Add keyboard controls
-    document.addEventListener('keydown', event => {
-      switch (event.key) {
-        case 'ArrowUp':
-          movePlayer('up');
-          break;
-        case 'ArrowDown':
-          movePlayer('down');
-          break;
-        case 'ArrowLeft':
-          movePlayer('left');
-          break;
-        case 'ArrowRight':
-          movePlayer('right');
-          break;
-      }
-    });
-
-    // Initialize player position
-    updatePlayerPosition();
   </script>
 </body>
 </html>
