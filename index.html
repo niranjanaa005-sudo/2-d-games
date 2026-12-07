@@ -3,177 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Level 3 - Triple Astrolabe Mechanics</title>
+  <title>Celestial Triangulation</title>
   <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: radial-gradient(circle, #000, #111, #222);
-      color: white;
-      overflow: hidden;
-    }
-
-    #game-container {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    .astrolabe {
-      position: absolute;
-      width: 10%;
-      height: 10%;
-      background: #222;
-      border: 2px solid #555;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      cursor: pointer;
-      transition: border-color 0.3s ease;
-    }
-
-    .astrolabe.aligned {
-      border-color: lime;
-      box-shadow: 0 0 15px lime;
-    }
-
-    .ring {
-      position: absolute;
-      width: 80%;
-      height: 80%;
-      border: 2px solid #888;
-      border-radius: 50%;
-      transition: transform 0.3s ease;
-    }
-
-    .ring:nth-child(1) {
-      border-color: #f00;
-    }
-
-    .ring:nth-child(2) {
-      border-color: #0f0;
-    }
-
-    .ring:nth-child(3) {
-      border-color: #00f;
-    }
-
     #synchronization-indicator {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      padding: 20px;
-      background: rgba(0, 0, 0, 0.8);
-      color: white;
-      border-radius: 10px;
-      font-size: 18px;
       display: none;
-      text-align: center;
+      color: green;
+      font-size: 1.5em;
+    }
+    .target-marker {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background-color: red;
+      border-radius: 50%;
+    }
+    #plasma-conduit {
+      display: none;
+      color: blue;
+      font-size: 2em;
     }
   </style>
 </head>
 <body>
-  <div id="game-container">
-    <!-- Astrolabes -->
-    <div id="astrolabe-1" class="astrolabe" style="top: 20%; left: 20%;">
-      <div class="ring"></div>
-      <div class="ring"></div>
-      <div class="ring"></div>
-    </div>
-    <div id="astrolabe-2" class="astrolabe" style="top: 50%; left: 50%;">
-      <div class="ring"></div>
-      <div class="ring"></div>
-      <div class="ring"></div>
-    </div>
-    <div id="astrolabe-3" class="astrolabe" style="top: 80%; left: 80%;">
-      <div class="ring"></div>
-      <div class="ring"></div>
-      <div class="ring"></div>
-    </div>
-
-    <!-- Synchronization Indicator -->
-    <div id="synchronization-indicator">All Astrolabes Aligned!</div>
-  </div>
+  <div id="synchronization-indicator">Synchronization: <span id="sync-percentage">0%</span></div>
+  <div id="plasma-conduit">Central Plasma Conduit Activated!</div>
 
   <script>
-    // Astrolabe System
-    class Astrolabe {
-      constructor(id, element, targetAngles, tolerance) {
-        this.id = id;
-        this.element = element;
-        this.targetAngles = targetAngles; // Array of target angles for each ring
-        this.currentAngles = Array(targetAngles.length).fill(0); // Current angles for each ring
-        this.tolerance = tolerance; // Alignment tolerance
-        this.isAligned = false;
+    // Celestial Target Markers
+    const celestialTargets = [
+      { x: 100, y: 150 },
+      { x: 200, y: 250 },
+      { x: 300, y: 350 }
+    ];
 
-        // Add interaction for each ring
-        this.rings = this.element.querySelectorAll('.ring');
-        this.rings.forEach((ring, index) => {
-          ring.addEventListener('click', () => this.rotateRing(index));
-        });
-      }
+    celestialTargets.forEach(target => {
+      const marker = document.createElement('div');
+      marker.className = 'target-marker';
+      marker.style.left = `${target.x}px`;
+      marker.style.top = `${target.y}px`;
+      document.body.appendChild(marker);
+    });
 
-      rotateRing(ringIndex) {
-        // Rotate the specified ring by 30 degrees
-        this.currentAngles[ringIndex] = (this.currentAngles[ringIndex] + 30) % 360;
-        this.rings[ringIndex].style.transform = `rotate(${this.currentAngles[ringIndex]}deg)`;
-        this.checkAlignment();
-      }
+    // Astrolabe Stations
+    const astrolabe1 = { isAligned: false, bearing: 0 };
+    const astrolabe2 = { isAligned: false, bearing: 0 };
+    const astrolabe3 = { isAligned: false, bearing: 0 };
 
-      checkAlignment() {
-        // Check if all rings are aligned within the tolerance
-        this.isAligned = this.targetAngles.every((target, index) =>
-          Math.abs(this.currentAngles[index] - target) <= this.tolerance
-        );
+    // Synchronization Indicator
+    const synchronizationIndicator = document.getElementById('synchronization-indicator');
+    const syncPercentage = document.getElementById('sync-percentage');
+    const plasmaConduit = document.getElementById('plasma-conduit');
 
-        // Update visual indicator
-        if (this.isAligned) {
-          this.element.classList.add('aligned');
-        } else {
-          this.element.classList.remove('aligned');
-        }
-
-        // Check if all astrolabes are aligned
-        checkSynchronization();
-      }
+    // Calculate Bearings
+    function calculateBearing(astrolabe, target) {
+      // Example calculation (replace with actual logic)
+      return Math.abs(target.x - target.y) % 360;
     }
 
-    // Create three astrolabes
-    const astrolabe1 = new Astrolabe(
-      'astrolabe-1',
-      document.getElementById('astrolabe-1'),
-      [90, 180, 270], // Target angles for each ring
-      5 // Tolerance
-    );
+    // Check Alignment
+    function checkAlignment() {
+      astrolabe1.isAligned = astrolabe1.bearing === 60;
+      astrolabe2.isAligned = astrolabe2.bearing === 120;
+      astrolabe3.isAligned = astrolabe3.bearing === 300;
+    }
 
-    const astrolabe2 = new Astrolabe(
-      'astrolabe-2',
-      document.getElementById('astrolabe-2'),
-      [45, 135, 225],
-      5
-    );
+    // Validate Triangulation
+    function validateTriangulation() {
+      checkAlignment();
+      const alignedStations = [astrolabe1, astrolabe2, astrolabe3].filter(a => a.isAligned).length;
+      const percentage = Math.round((alignedStations / 3) * 100);
+      syncPercentage.textContent = `${percentage}%`;
 
-    const astrolabe3 = new Astrolabe(
-      'astrolabe-3',
-      document.getElementById('astrolabe-3'),
-      [60, 120, 300],
-      5
-    );
-
-    // Central Synchronization Indicator
-    const synchronizationIndicator = document.getElementById('synchronization-indicator');
-
-    function checkSynchronization() {
-      if (astrolabe1.isAligned && astrolabe2.isAligned && astrolabe3.isAligned) {
+      if (alignedStations === 3) {
         synchronizationIndicator.style.display = 'block';
+        plasmaConduit.style.display = 'block';
       } else {
         synchronizationIndicator.style.display = 'none';
+        plasmaConduit.style.display = 'none';
       }
     }
+
+    // Simulate Bearings Update
+    setInterval(() => {
+      astrolabe1.bearing = calculateBearing(astrolabe1, celestialTargets[0]);
+      astrolabe2.bearing = calculateBearing(astrolabe2, celestialTargets[1]);
+      astrolabe3.bearing = calculateBearing(astrolabe3, celestialTargets[2]);
+      validateTriangulation();
+    }, 1000);
   </script>
 </body>
 </html>
