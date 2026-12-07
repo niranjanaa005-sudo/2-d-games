@@ -12,40 +12,25 @@
       color: white;
       overflow: hidden;
     }
-    #game-container {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      background: linear-gradient(to bottom, #222, #000);
-    }
-    .lane {
+    .astrolabe {
       position: absolute;
-      width: 40%;
-      height: 30%;
-      background: #333;
-      border: 2px solid #555;
-      border-radius: 10px;
-    }
-    .lane.safe {
-      background: #2a2;
-    }
-    .lane.hazard {
-      background: #a22;
-    }
-    .platform {
-      position: absolute;
-      width: 10%;
-      height: 10%;
-      background: #444;
-      border: 2px solid #666;
-      border-radius: 5px;
-    }
-    .conduit {
-      position: absolute;
-      width: 5%;
-      height: 5%;
-      background: #888;
+      width: 8%;
+      height: 8%;
+      background: #0af;
+      border: 2px solid #00f;
       border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .indicator {
+      position: absolute;
+      color: white;
+      font-size: 14px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 5px;
+      border-radius: 5px;
     }
     .target {
       position: absolute;
@@ -54,95 +39,78 @@
       background: #ff0;
       border: 2px solid #aaa;
       border-radius: 50%;
-    }
-    .astrolabe {
-      position: absolute;
-      width: 8%;
-      height: 8%;
-      background: #0af;
-      border: 2px solid #00f;
-      border-radius: 50%;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div id="game-container">
-    <!-- Relay Lanes -->
-    <div class="lane safe" style="top: 10%; left: 10%;"></div>
-    <div class="lane hazard" style="top: 50%; left: 50%;"></div>
-
-    <!-- Elevated Platforms -->
-    <div class="platform" style="top: 20%; left: 30%;"></div>
-    <div class="platform" style="top: 60%; left: 70%;"></div>
-
-    <!-- Electrical Conduits -->
-    <div class="conduit" style="top: 25%; left: 35%;"></div>
-    <div class="conduit" style="top: 65%; left: 75%;"></div>
-
-    <!-- Target Locations -->
-    <div class="target" style="top: 15%; left: 80%;"></div>
-    <div class="target" style="top: 70%; left: 20%;"></div>
-
-    <!-- Astrolabe Puzzle Stations -->
-    <div class="astrolabe" style="top: 30%; left: 15%;"></div>
-    <div class="astrolabe" style="top: 55%; left: 60%;"></div>
-  </div>
+  <div id="astrolabe-1" class="astrolabe" style="top: 30%; left: 15%;"></div>
+  <div id="astrolabe-2" class="astrolabe" style="top: 55%; left: 60%;"></div>
+  <div id="alignment-indicator-1" class="indicator" style="top: 40%; left: 15%;">Astrolabe 1: Not Aligned</div>
+  <div id="alignment-indicator-2" class="indicator" style="top: 65%; left: 60%;">Astrolabe 2: Not Aligned</div>
+  <div id="target-1" class="target" style="top: 15%; left: 80%;"></div>
+  <div id="target-2" class="target" style="top: 70%; left: 20%;"></div>
   <script>
-    // JavaScript for Level 2 Logic
-    const gameContainer = document.getElementById('game-container');
+    // Astrolabe System
+    class Astrolabe {
+      constructor(elementId, indicatorId, targetAngle) {
+        this.element = document.getElementById(elementId);
+        this.indicator = document.getElementById(indicatorId);
+        this.currentAngle = 0;
+        this.targetAngle = targetAngle;
+        this.isAligned = false;
 
-    // Player and Camera System (Reused from Level 1)
-    let player = {
-      x: 50,
-      y: 50,
-      move: function(dx, dy) {
-        this.x += dx;
-        this.y += dy;
-        this.updatePosition();
-      },
-      updatePosition: function() {
-        // Update player position logic
+        // Add interaction
+        this.element.addEventListener('click', () => this.rotate());
       }
-    };
 
-    // Add Event Listeners for Player Movement
-    document.addEventListener('keydown', (event) => {
-      switch (event.key) {
-        case 'ArrowUp':
-          player.move(0, -5);
-          break;
-        case 'ArrowDown':
-          player.move(0, 5);
-          break;
-        case 'ArrowLeft':
-          player.move(-5, 0);
-          break;
-        case 'ArrowRight':
-          player.move(5, 0);
-          break;
+      rotate() {
+        // Rotate the astrolabe by 30 degrees on each click
+        this.currentAngle = (this.currentAngle + 30) % 360;
+        this.element.style.transform = `rotate(${this.currentAngle}deg)`;
+        this.checkAlignment();
       }
-    });
 
-    // Add Logic for Dual-Target Triangulation
+      checkAlignment() {
+        // Check if the current angle matches the target angle
+        if (this.currentAngle === this.targetAngle) {
+          this.isAligned = true;
+          this.indicator.textContent = `${this.element.id}: Aligned!`;
+          this.indicator.style.color = 'lime';
+        } else {
+          this.isAligned = false;
+          this.indicator.textContent = `${this.element.id}: Not Aligned`;
+          this.indicator.style.color = 'white';
+        }
+
+        // Check if both astrolabes and targets are aligned
+        checkLevelCompletion();
+      }
+    }
+
+    // Create two independent astrolabes
+    const astrolabe1 = new Astrolabe('astrolabe-1', 'alignment-indicator-1', 90);
+    const astrolabe2 = new Astrolabe('astrolabe-2', 'alignment-indicator-2', 180);
+
+    // Target System
     let targetsActivated = 0;
     const targets = document.querySelectorAll('.target');
     targets.forEach(target => {
       target.addEventListener('click', () => {
-        target.style.background = '#0f0'; // Mark as activated
-        targetsActivated++;
-        if (targetsActivated === 2) {
-          alert('Level 2 Complete!');
+        if (target.style.background !== '#0f0') {
+          target.style.background = '#0f0'; // Mark as activated
+          targetsActivated++;
+          checkLevelCompletion();
         }
       });
     });
 
-    // Add Logic for Astrolabe Puzzle Stations
-    const astrolabes = document.querySelectorAll('.astrolabe');
-    astrolabes.forEach(astrolabe => {
-      astrolabe.addEventListener('click', () => {
-        astrolabe.style.background = '#0f0'; // Mark as solved
-      });
-    });
+    // Check if both astrolabes and targets are aligned
+    function checkLevelCompletion() {
+      if (astrolabe1.isAligned && astrolabe2.isAligned && targetsActivated === 2) {
+        alert('Level 2 Complete!');
+      }
+    }
   </script>
 </body>
 </html>
