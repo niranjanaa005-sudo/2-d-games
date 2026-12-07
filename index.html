@@ -3,137 +3,116 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Final Conduit Activation</title>
+  <title>Plasma Astrolabe</title>
   <style>
-    body {
-      font-family: 'Arial', sans-serif;
-      background-color: #1e1e2f;
-      color: #fff;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-    }
-    h1 {
-      background-color: #6200ea;
-      color: white;
-      padding: 20px;
-      margin: 0;
-      text-align: center;
-    }
-    .game-area {
-      position: relative;
-      width: 100%;
-      height: 80vh;
-      background-color: #121212;
-      overflow: hidden;
-    }
-    .final-animation {
-      display: none;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 70%);
-      animation: flash 1s ease-in-out infinite alternate;
-    }
-    @keyframes flash {
-      from { opacity: 0.5; }
-      to { opacity: 1; }
-    }
-    .victory-screen {
-      display: none;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0.9);
-      color: #fff;
-      text-align: center;
-      padding-top: 20vh;
-      z-index: 10;
-    }
-    .victory-screen h1 {
-      font-size: 3em;
-      margin-bottom: 20px;
-    }
-    .victory-screen button {
-      background-color: #6200ea;
-      color: #fff;
-      border: none;
-      padding: 10px 20px;
-      font-size: 1.2em;
-      border-radius: 5px;
-      cursor: pointer;
-      margin: 10px;
-      transition: background-color 0.3s;
-    }
-    .victory-screen button:hover {
-      background-color: #3700b3;
-    }
+    canvas { display: block; margin: 0 auto; background: #000; }
+    #hud { position: absolute; top: 10px; left: 10px; color: white; font-family: Arial, sans-serif; }
+    #menu { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
   </style>
 </head>
 <body>
-  <h1>Final Conduit Activation</h1>
-  <div class="game-area" id="gameArea">
-    <div class="final-animation" id="finalAnimation"></div>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <div id="hud">
+    <p>Health: <span id="health">100</span></p>
+    <p>Timer: <span id="timer">0</span></p>
+    <p>Progress: <span id="progress">0%</span></p>
   </div>
-  <div class="victory-screen" id="victoryScreen">
-    <h1>Victory!</h1>
-    <p>You have successfully activated the central plasma conduit and completed the game!</p>
-    <button id="restartButton">Restart</button>
-    <button id="playAgainButton">Play Again</button>
+  <div id="menu">
+    <button id="startGame">Start Game</button>
+    <button id="levelSelect">Select Level</button>
   </div>
   <script>
-    // Objective Completion Flags
-    let astrolabesAligned = false;
-    let triangulationComplete = false;
-    let polarityPairsComplete = false;
-    let plasmaBridgesComplete = false;
-    let conduitSynchronized = false;
+    // Game State
+    const gameState = {
+      currentLevel: 1,
+      status: "menu",
+      player: { x: 100, y: 100, health: 100 },
+      astrolabes: [],
+      polarityBlocks: [],
+      bridges: [],
+      hazards: [],
+      timer: 0,
+      progress: 0
+    };
 
-    // Simulate Objective Completion (for testing purposes)
-    setTimeout(() => { astrolabesAligned = true; checkFinalActivation(); }, 2000);
-    setTimeout(() => { triangulationComplete = true; checkFinalActivation(); }, 4000);
-    setTimeout(() => { polarityPairsComplete = true; checkFinalActivation(); }, 6000);
-    setTimeout(() => { plasmaBridgesComplete = true; checkFinalActivation(); }, 8000);
-    setTimeout(() => { conduitSynchronized = true; checkFinalActivation(); }, 10000);
+    // Canvas Setup
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
-    // Check if all objectives are complete
-    function checkFinalActivation() {
-      if (astrolabesAligned && triangulationComplete && polarityPairsComplete && plasmaBridgesComplete && conduitSynchronized) {
-        triggerFinalActivation();
+    // HUD Elements
+    const healthDisplay = document.getElementById('health');
+    const timerDisplay = document.getElementById('timer');
+    const progressDisplay = document.getElementById('progress');
+
+    // Game Initialization
+    function initGame() {
+      gameState.status = "playing";
+      gameState.timer = 0;
+      gameState.progress = 0;
+      gameState.player.health = 100;
+      loadLevel(gameState.currentLevel);
+      gameLoop();
+    }
+
+    // Load Level
+    function loadLevel(level) {
+      // Reset game objects for the level
+      gameState.astrolabes = generateAstrolabes(level);
+      gameState.polarityBlocks = generatePolarityBlocks(level);
+      gameState.bridges = generateBridges(level);
+      gameState.hazards = generateHazards(level);
+    }
+
+    // Game Loop
+    function gameLoop() {
+      if (gameState.status === "playing") {
+        updateGame();
+        renderGame();
+        requestAnimationFrame(gameLoop);
       }
     }
 
-    // Trigger Final Activation Animation
-    function triggerFinalActivation() {
-      const finalAnimation = document.getElementById('finalAnimation');
-      finalAnimation.style.display = 'block';
-
-      // Play animation for 3 seconds, then show victory screen
-      setTimeout(() => {
-        finalAnimation.style.display = 'none';
-        showVictoryScreen();
-      }, 3000);
+    // Update Game State
+    function updateGame() {
+      gameState.timer++;
+      // Update player, collisions, and progress
+      updatePlayer();
+      checkCollisions();
+      updateHUD();
     }
 
-    // Show Victory Screen
-    function showVictoryScreen() {
-      const victoryScreen = document.getElementById('victoryScreen');
-      victoryScreen.style.display = 'block';
+    // Render Game
+    function renderGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      renderPlayer();
+      renderAstrolabes();
+      renderPolarityBlocks();
+      renderBridges();
+      renderHazards();
     }
 
-    // Restart and Play Again Buttons
-    document.getElementById('restartButton').addEventListener('click', () => {
-      location.reload(); // Reload the page to restart
-    });
+    // Update HUD
+    function updateHUD() {
+      healthDisplay.textContent = gameState.player.health;
+      timerDisplay.textContent = Math.floor(gameState.timer / 60);
+      progressDisplay.textContent = `${gameState.progress}%`;
+    }
 
-    document.getElementById('playAgainButton').addEventListener('click', () => {
-      alert('Starting a new game!'); // Placeholder for starting a new game
-      location.reload(); // Reload the page for now
-    });
+    // Event Listeners
+    document.getElementById('startGame').addEventListener('click', initGame);
+
+    // Placeholder Functions
+    function generateAstrolabes(level) { return []; }
+    function generatePolarityBlocks(level) { return []; }
+    function generateBridges(level) { return []; }
+    function generateHazards(level) { return []; }
+    function updatePlayer() {}
+    function checkCollisions() {}
+    function renderPlayer() {}
+    function renderAstrolabes() {}
+    function renderPolarityBlocks() {}
+    function renderBridges() {}
+    function renderHazards() {}
   </script>
 </body>
 </html>
