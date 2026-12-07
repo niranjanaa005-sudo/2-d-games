@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conduit Astrolabe</title>
+  <style>
+    /* General styles */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #0a0a0a;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, #1a1a1a, #000);
+      border: 2px solid #fff;
+    }
+
+    /* Menu screen */
+    #menu-screen {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    #menu-screen h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      color: cyan;
+    }
+
+    #menu-screen button {
+      padding: 10px 20px;
+      font-size: 1.2rem;
+      background-color: cyan;
+      color: #000;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    #menu-screen button:hover {
+      background-color: #00ffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="menu-screen">
+      <h1>Conduit Astrolabe</h1>
+      <button id="start-button">Start Game</button>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+  <script>
+    // Canvas setup
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Game states
+    const GAME_STATES = {
+      MENU: 'menu',
+      PLAYING: 'playing',
+      PAUSED: 'paused',
+      COMPLETED: 'completed',
+      FAILED: 'failed',
+    };
+    let currentState = GAME_STATES.MENU;
+
+    // Level 1 environment
+    const level1 = {
+      platforms: [
+        { x: 100, y: canvas.height - 100, width: 200, height: 20 },
+        { x: 400, y: canvas.height - 200, width: 300, height: 20 },
+      ],
+      pipes: [
+        { x: 200, y: canvas.height - 150, width: 20, height: 100 },
+      ],
+      trenches: [
+        { x: 600, y: canvas.height - 50, width: 100, height: 50 },
+      ],
+      decorations: [
+        { x: 50, y: 50, radius: 10, color: 'cyan' },
+      ],
+    };
+
+    // Draw Level 1
+    function drawLevel1() {
+      // Background
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Platforms
+      level1.platforms.forEach((platform) => {
+        ctx.fillStyle = '#444';
+        ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+      });
+
+      // Pipes
+      level1.pipes.forEach((pipe) => {
+        ctx.fillStyle = '#888';
+        ctx.fillRect(pipe.x, pipe.y, pipe.width, pipe.height);
+      });
+
+      // Trenches
+      level1.trenches.forEach((trench) => {
+        ctx.fillStyle = '#222';
+        ctx.fillRect(trench.x, trench.y, trench.width, trench.height);
+      });
+
+      // Decorations
+      level1.decorations.forEach((decoration) => {
+        ctx.beginPath();
+        ctx.arc(decoration.x, decoration.y, decoration.radius, 0, Math.PI * 2);
+        ctx.fillStyle = decoration.color;
+        ctx.fill();
+        ctx.closePath();
+      });
+    }
+
+    // Game loop
+    function gameLoop() {
+      if (currentState === GAME_STATES.PLAYING) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawLevel1();
+      }
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Start button event listener
+    document.getElementById('start-button').addEventListener('click', () => {
+      currentState = GAME_STATES.PLAYING;
+      document.getElementById('menu-screen').style.display = 'none';
+    });
+
+    // Start the game loop
+    gameLoop();
+  </script>
+</body>
+</html>
