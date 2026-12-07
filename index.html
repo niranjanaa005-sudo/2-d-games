@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Polarity Block Puzzle</title>
+  <title>Stable Plasma Bridge Construction</title>
   <style>
     body {
       margin: 0;
@@ -35,12 +35,12 @@
 <body>
   <div id="instructions">
     <p>Drag and drop the blocks to connect opposite polarities (+ and -).</p>
-    <p>Match all blocks to complete the energy bridge!</p>
+    <p>Activate the plasma bridge to cross!</p>
   </div>
-  <canvas id="polarityCanvas"></canvas>
+  <canvas id="plasmaCanvas"></canvas>
   <script>
     // Canvas setup
-    const canvas = document.getElementById('polarityCanvas');
+    const canvas = document.getElementById('plasmaCanvas');
     const ctx = canvas.getContext('2d');
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -49,17 +49,14 @@
     const blocks = [
       { id: 1, x: 100, y: 200, width: 50, height: 50, polarity: '+', color: 'cyan', connected: false },
       { id: 2, x: 300, y: 200, width: 50, height: 50, polarity: '-', color: 'magenta', connected: false },
-      { id: 3, x: 500, y: 200, width: 50, height: 50, polarity: '+', color: 'cyan', connected: false },
-      { id: 4, x: 700, y: 200, width: 50, height: 50, polarity: '-', color: 'magenta', connected: false },
     ];
 
     const connectionPoints = [
       { x: 200, y: 400, width: 50, height: 50, polarity: '-', occupied: false },
       { x: 400, y: 400, width: 50, height: 50, polarity: '+', occupied: false },
-      { x: 600, y: 400, width: 50, height: 50, polarity: '-', occupied: false },
-      { x: 800, y: 400, width: 50, height: 50, polarity: '+', occupied: false },
     ];
 
+    const bridges = []; // Store active bridges
     let selectedBlock = null;
 
     // Draw blocks
@@ -84,6 +81,22 @@
         ctx.font = '20px Arial';
         ctx.textAlign = 'center';
         ctx.fillText(point.polarity, point.x + point.width / 2, point.y + point.height / 1.5);
+      });
+    }
+
+    // Draw bridges
+    function drawBridges() {
+      bridges.forEach((bridge) => {
+        ctx.beginPath();
+        const gradient = ctx.createLinearGradient(bridge.startX, bridge.startY, bridge.endX, bridge.endY);
+        gradient.addColorStop(0, 'cyan');
+        gradient.addColorStop(1, 'magenta');
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 10;
+        ctx.moveTo(bridge.startX, bridge.startY);
+        ctx.lineTo(bridge.endX, bridge.endY);
+        ctx.stroke();
+        ctx.closePath();
       });
     }
 
@@ -141,6 +154,14 @@
           selectedBlock.y = connectionPoint.y;
           selectedBlock.connected = true;
           connectionPoint.occupied = true;
+
+          // Create a glowing bridge
+          bridges.push({
+            startX: connectionPoint.x + connectionPoint.width / 2,
+            startY: connectionPoint.y + connectionPoint.height / 2,
+            endX: selectedBlock.originalX + selectedBlock.width / 2,
+            endY: selectedBlock.originalY + selectedBlock.height / 2,
+          });
         } else {
           // Invalid connection, reset block position
           selectedBlock.x = selectedBlock.originalX;
@@ -155,16 +176,17 @@
     function gameLoop() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw blocks and connection points
+      // Draw blocks, connection points, and bridges
       drawConnectionPoints();
       drawBlocks();
+      drawBridges();
 
-      // Check if all blocks are connected
-      if (blocks.every((block) => block.connected)) {
+      // Check if all bridges are active
+      if (bridges.length === blocks.length) {
         ctx.fillStyle = 'gold';
         ctx.font = '30px Arial';
         ctx.textAlign = 'center';
-        ctx.fillText('Energy Bridge Complete!', canvas.width / 2, canvas.height / 2);
+        ctx.fillText('Plasma Bridge Activated!', canvas.width / 2, canvas.height / 2);
       }
 
       requestAnimationFrame(gameLoop);
