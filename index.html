@@ -3,215 +3,150 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Voltage Surge Hazard System</title>
+  <title>Voltage Surge Hazard System - Level 1</title>
   <style>
     body {
       margin: 0;
       font-family: Arial, sans-serif;
       background: radial-gradient(circle, #000, #0a0a0a);
+      color: white;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
+      justify-content: center;
       height: 100vh;
       overflow: hidden;
     }
-
-    canvas {
-      display: block;
-      background: transparent;
-    }
-
     #hud {
       position: absolute;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: cyan;
-      font-size: 1.2rem;
-      text-align: center;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-
-    #warning {
-      position: absolute;
-      top: 50px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: red;
-      font-size: 1.5rem;
-      text-align: center;
+    .progress-bar {
+      width: 100%;
+      background: #333;
+      border: 1px solid #555;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .progress-bar div {
+      height: 20px;
+      background: #0f0;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    #victory-screen {
       display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div id="hud">Voltage Surge Hazard System Active</div>
-  <div id="warning">WARNING: Voltage Surge Incoming!</div>
-  <canvas id="voltageCanvas"></canvas>
+  <div id="hud">
+    <div>Countdown Timer: <span id="timer">5:00</span></div>
+    <div>Star Alignment Progress:</div>
+    <div class="progress-bar"><div id="star-progress"></div></div>
+    <div>Polarity Block Connection Progress:</div>
+    <div class="progress-bar"><div id="polarity-progress"></div></div>
+    <div>Bridge Activation Progress:</div>
+    <div class="progress-bar"><div id="bridge-progress"></div></div>
+    <div id="instructions">Follow the tutorial to complete Level 1.</div>
+  </div>
+  <div id="victory-screen">
+    <h1>Level 1 Complete!</h1>
+    <button id="retry-button">Retry</button>
+    <button id="next-level-button">Next Level</button>
+  </div>
   <script>
-    // Canvas setup
-    const canvas = document.getElementById('voltageCanvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    // JavaScript Code
+    const timerElement = document.getElementById('timer');
+    const starProgress = document.getElementById('star-progress');
+    const polarityProgress = document.getElementById('polarity-progress');
+    const bridgeProgress = document.getElementById('bridge-progress');
+    const instructions = document.getElementById('instructions');
+    const victoryScreen = document.getElementById('victory-screen');
+    const retryButton = document.getElementById('retry-button');
+    const nextLevelButton = document.getElementById('next-level-button');
 
-    // Player properties
-    const player = {
-      x: 100,
-      y: canvas.height - 150,
-      width: 50,
-      height: 50,
-      color: 'cyan',
-      speed: 5,
-      dx: 0,
-      dy: 0,
-    };
+    let timeRemaining = 300; // 5 minutes in seconds
+    let starProgressValue = 0;
+    let polarityProgressValue = 0;
+    let bridgeProgressValue = 0;
 
-    // Hazard properties
-    const hazards = [
-      { x: 300, y: canvas.height - 200, width: 200, height: 20, active: false },
-      { x: 600, y: canvas.height - 300, width: 200, height: 20, active: false },
-    ];
-
-    const safeZones = [
-      { x: 100, y: canvas.height - 100, width: 100, height: 50 },
-      { x: 800, y: canvas.height - 100, width: 100, height: 50 },
-    ];
-
-    let surgeActive = false;
-    let surgeTimer = 0;
-    const surgeDuration = 2000; // 2 seconds
-    const surgeCooldown = 4000; // 4 seconds
-
-    // Draw player
-    function drawPlayer() {
-      ctx.fillStyle = player.color;
-      ctx.fillRect(player.x, player.y, player.width, player.height);
-    }
-
-    // Draw hazards
-    function drawHazards() {
-      hazards.forEach((hazard) => {
-        ctx.fillStyle = hazard.active ? 'red' : 'gray';
-        ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
-
-        if (hazard.active) {
-          // Draw glowing arcs
-          ctx.beginPath();
-          ctx.strokeStyle = 'yellow';
-          ctx.lineWidth = 3;
-          ctx.moveTo(hazard.x, hazard.y);
-          ctx.lineTo(hazard.x + hazard.width, hazard.y + hazard.height);
-          ctx.stroke();
-          ctx.closePath();
-        }
-      });
-    }
-
-    // Draw safe zones
-    function drawSafeZones() {
-      safeZones.forEach((zone) => {
-        ctx.fillStyle = 'green';
-        ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
-      });
-    }
-
-    // Handle player movement
-    function movePlayer() {
-      player.x += player.dx;
-      player.y += player.dy;
-
-      // Prevent player from moving outside the canvas
-      if (player.x < 0) player.x = 0;
-      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
-      if (player.y < 0) player.y = 0;
-      if (player.y + player.height > canvas.height) player.y = canvas.height - player.height;
-    }
-
-    // Check for collisions
-    function checkCollisions() {
-      hazards.forEach((hazard) => {
-        if (
-          hazard.active &&
-          player.x < hazard.x + hazard.width &&
-          player.x + player.width > hazard.x &&
-          player.y < hazard.y + hazard.height &&
-          player.y + player.height > hazard.y
-        ) {
-          // Player hit by surge
-          document.getElementById('hud').innerText = 'You were hit by a voltage surge!';
-          player.color = 'red';
-        }
-      });
-
-      // Check if player is in a safe zone
-      const inSafeZone = safeZones.some(
-        (zone) =>
-          player.x < zone.x + zone.width &&
-          player.x + player.width > zone.x &&
-          player.y < zone.y + zone.height &&
-          player.y + player.height > zone.y
-      );
-
-      if (inSafeZone) {
-        document.getElementById('hud').innerText = 'You are in a safe zone!';
-        player.color = 'lime';
-      } else if (!surgeActive) {
-        document.getElementById('hud').innerText = 'Voltage Surge Hazard System Active';
-        player.color = 'cyan';
+    // Countdown Timer
+    function updateTimer() {
+      const minutes = Math.floor(timeRemaining / 60);
+      const seconds = timeRemaining % 60;
+      timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+      if (timeRemaining > 0) {
+        timeRemaining--;
+      } else {
+        endLevel(false);
       }
     }
 
-    // Handle surge cycle
-    function handleSurgeCycle() {
-      surgeTimer += 16; // Approximate frame time
+    // Update Progress Bars
+    function updateProgress() {
+      starProgress.style.width = `${starProgressValue}%`;
+      polarityProgress.style.width = `${polarityProgressValue}%`;
+      bridgeProgress.style.width = `${bridgeProgressValue}%`;
 
-      if (surgeActive && surgeTimer >= surgeDuration) {
-        // End surge
-        surgeActive = false;
-        surgeTimer = 0;
-        hazards.forEach((hazard) => (hazard.active = false));
-        document.getElementById('warning').style.display = 'none';
-      } else if (!surgeActive && surgeTimer >= surgeCooldown) {
-        // Start surge
-        surgeActive = true;
-        surgeTimer = 0;
-        hazards.forEach((hazard) => (hazard.active = true));
-        document.getElementById('warning').style.display = 'block';
+      if (starProgressValue === 100 && polarityProgressValue === 100 && bridgeProgressValue === 100) {
+        endLevel(true);
       }
     }
 
-    // Handle keyboard input
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') player.dx = -player.speed;
-      if (e.key === 'ArrowRight') player.dx = player.speed;
-      if (e.key === 'ArrowUp') player.dy = -player.speed;
-      if (e.key === 'ArrowDown') player.dy = player.speed;
-    });
-
-    window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') player.dx = 0;
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') player.dy = 0;
-    });
-
-    // Game loop
-    function gameLoop() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Draw elements
-      drawSafeZones();
-      drawHazards();
-      drawPlayer();
-
-      // Update game state
-      movePlayer();
-      checkCollisions();
-      handleSurgeCycle();
-
-      requestAnimationFrame(gameLoop);
+    // End Level
+    function endLevel(success) {
+      clearInterval(timerInterval);
+      if (success) {
+        victoryScreen.style.display = 'flex';
+      } else {
+        instructions.textContent = 'You failed! Retry the level.';
+      }
     }
 
-    // Start the game loop
-    gameLoop();
+    // Retry Button
+    retryButton.addEventListener('click', () => {
+      location.reload();
+    });
+
+    // Next Level Button
+    nextLevelButton.addEventListener('click', () => {
+      alert('Level 2 Unlocked!');
+      // Logic to unlock Level 2
+    });
+
+    // Simulate Progress (for demo purposes)
+    setInterval(() => {
+      if (starProgressValue < 100) starProgressValue += 10;
+      if (polarityProgressValue < 100) polarityProgressValue += 5;
+      if (bridgeProgressValue < 100) bridgeProgressValue += 15;
+      updateProgress();
+    }, 1000);
+
+    // Start Timer
+    const timerInterval = setInterval(updateTimer, 1000);
   </script>
 </body>
 </html>
